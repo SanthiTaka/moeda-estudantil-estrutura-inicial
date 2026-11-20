@@ -1,9 +1,31 @@
 package br.edu.pucminas.moedaestudantil.model.service;
 
-import org.springframework.stereotype.Service;
+import java.util.List;
 
-/** Estrutura inicial: adicionar regras de negocio ao implementar a funcionalidade. */
+import br.edu.pucminas.moedaestudantil.dto.response.InstituicaoResponse;
+import br.edu.pucminas.moedaestudantil.model.repository.InstituicaoRepository;
+
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 @Service
 public class InstituicaoService {
-    // TODO: implementar com validacoes e acesso aos repositorios.
+
+    private final InstituicaoRepository repository;
+
+    public InstituicaoService(InstituicaoRepository repository) {
+        this.repository = repository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<InstituicaoResponse> listar() {
+        return repository.findAll(Sort.by("nome"))
+                .stream()
+                .map(i -> new InstituicaoResponse(
+                        i.getId(),
+                        i.getNome()
+                ))
+                .toList();
+    }
 }

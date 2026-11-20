@@ -2,21 +2,21 @@
 
 **Projeto acadêmico de Engenharia de Software — PUC Minas**  
 **Disciplina:** Laboratório de Desenvolvimento de Software / Projeto de Software  
-**Entrega:** Sprint 03 — Protótipo, arquitetura MVC, persistência e demonstração
+**Entregas contempladas:** Release 01 (`Lab03S01` a `Lab03S03`) e Release 02 (`Lab04S01` e `Lab04S02`)
 
 ## Integrantes / Equipe
 
-* **Aluno:** Pedro Augusto Periceles 
+* **Aluno:** Pedro Augusto Periceles
 * **Aluno:** Santhiago Takaesu
 * **Orientadora / Professora:** Milena Menezes Adão
 
 ## 📖 Sobre o projeto
 
-O **Sistema de Moeda Estudantil** é uma aplicação web que incentiva o desempenho e a participação acadêmica por meio de moedas virtuais. Professores recebem uma cota de moedas a cada semestre e podem concedê-las a alunos como reconhecimento por atividades e conquistas. Os alunos acumulam moedas e as utilizam para resgatar vantagens oferecidas por empresas parceiras.
+O **Sistema de Moeda Estudantil** é uma aplicação web desenvolvida em arquitetura **MVC** que estimula o reconhecimento do mérito estudantil por meio de uma moeda virtual. Professores recebem uma cota cumulativa de **1.000 moedas a cada semestre** e podem distribuí-las aos alunos mediante justificativa aberta obrigatória. Os alunos recebem notificações por e-mail, consultam seu extrato e trocam suas moedas por vantagens (descontos e produtos) cadastradas por empresas parceiras, gerando um cupom com código único enviado por e-mail tanto ao aluno quanto à empresa parceira para conferência.
 
-O projeto foi desenvolvido em **Java 21 e Spring Boot 4.1.2**, com interface em **HTML, CSS e JavaScript**, banco **H2** e persistência por **Spring Data JPA / Hibernate**.
+O projeto foi desenvolvido em **Java 21 e Spring Boot 4.1.2**, com interface em **HTML5, CSS3 e JavaScript**, banco **H2** e persistência por **Spring Data JPA / Hibernate**, preparado para implantação em nuvem com **Vercel** (Front-end / Proxy) e **Render** (Back-end Docker / Spring Boot).
 
-> **Escopo:** protótipo acadêmico. As funcionalidades principais foram implementadas e testadas durante o desenvolvimento. O envio de e-mails é **simulado por padrão**; o envio real depende de configuração SMTP. Não se trata de um sistema pronto para produção.
+> **Escopo:** protótipo acadêmico. O envio de e-mails é **simulado no log por padrão** (`app.email.enabled=false`); o envio real via SMTP pode ser habilitado por variáveis de ambiente.
 
 ## 🧭 Sumário
 
@@ -26,72 +26,68 @@ O projeto foi desenvolvido em **Java 21 e Spring Boot 4.1.2**, com interface em 
 - [Tecnologias](#-tecnologias)
 - [Arquitetura MVC](#-arquitetura-mvc)
 - [Modelo de dados e persistência](#-modelo-de-dados-e-persistência)
-- [Como executar](#-como-executar)
+- [Diagramas UML (Release 01 e Release 02)](#-diagramas-uml-release-01-e-release-02)
+- [Como executar localmente](#-como-executar-localmente)
+- [Implantação na Nuvem (Vercel e Render — Lab04S02)](#-implantação-na-nuvem-vercel-e-render--lab04s02)
 - [Configuração de e-mail](#-configuração-de-e-mail)
 - [Rotas da API](#-rotas-da-api)
 - [Testes](#-testes)
 - [Demonstração do fluxo](#-demonstração-do-fluxo)
 - [Estrutura do projeto](#-estrutura-do-projeto)
 - [Regras de negócio e segurança](#-regras-de-negócio-e-segurança)
-- [Limitações e melhorias futuras](#-limitações-e-melhorias-futuras)
 - [Entregas acadêmicas](#-entregas-acadêmicas)
 
 ## 🎯 Objetivos
 
-- Incentivar o reconhecimento de estudantes por professores.
-- Controlar a concessão, a transferência e o uso de moedas estudantis.
-- Disponibilizar saldo e extrato das movimentações.
-- Permitir que empresas parceiras publiquem vantagens.
-- Permitir resgates com desconto de moedas e emissão de cupons.
-- Registrar notificações para os participantes das operações.
-- Demonstrar o uso do padrão MVC, de ORM e de uma arquitetura web em camadas.
+- Incentivar o reconhecimento do mérito estudantil por professores.
+- Controlar a concessão semestral, a transferência e o uso de moedas estudantis.
+- Disponibilizar saldo e extrato detalhado das movimentações para professores e alunos.
+- Permitir que empresas parceiras publiquem e gerenciem vantagens com descrição, foto e custo em moedas.
+- Permitir resgates com desconto automático de saldo e emissão de cupons com código único de conferência.
+- Notificar alunos e empresas parceiras por e-mail a cada operação relevante.
+- Demonstrar o alinhamento completo entre a modelagem UML (Casos de Uso, Classes, Componentes, ER, Sequência, Visão Geral de Interação e Implantação) e a implementação em arquitetura MVC.
 
 ## 👥 Perfis de acesso
 
 | Perfil | Responsabilidades |
 | --- | --- |
-| **Aluno** | Criar conta, acessar seu cadastro e extrato, receber moedas, consultar vantagens e resgatar benefícios. |
-| **Professor** | Acessar conta pré-cadastrada, receber cota semestral, consultar saldo/extrato e enviar moedas a alunos com uma justificativa. |
-| **Empresa parceira** | Criar conta, administrar suas vantagens e receber registros/notificações de resgates. |
-
-O cadastro de professores **não é público**. Para testes locais, pode ser habilitado um professor de demonstração.
+| **Aluno** | Criar e gerenciar conta, consultar saldo e extrato, receber moedas, consultar catálogo de vantagens, resgatar benefícios e visualizar seus cupons. |
+| **Professor** | Acessar conta pré-cadastrada vinculada a uma instituição e departamento, receber cota semestral cumulativa de 1.000 moedas, consultar saldo/extrato e enviar moedas a alunos com motivo obrigatório. |
+| **Empresa parceira** | Criar e gerenciar conta, administrar suas vantagens (descrição, foto e custo) e conferir os cupons de resgate gerados para suas vantagens. |
 
 ## ✅ Funcionalidades
 
 ### Cadastros e autenticação
 
-- Cadastro, consulta, atualização e exclusão de alunos e empresas parceiras, com autorização por perfil e verificação de propriedade do cadastro.
-- Validação dos dígitos verificadores de CPF e CNPJ, incluindo suporte ao CNPJ alfanumérico.
-- Verificação de duplicidade de documentos, e-mail e login.
-- Senhas armazenadas como **hash BCrypt**.
-- Login real por usuário e senha, com **sessão HTTP** e proteção **CSRF**.
-- Identificação do perfil autenticado (`ALUNO`, `PROFESSOR` ou `EMPRESA`).
-- Pré-cadastro de professor para demonstração local, quando habilitado.
+- CRUD completo de alunos e empresas parceiras, com autorização por perfil e verificação de propriedade na camada de serviço (`AlunoService` e `EmpresaParceiraService`).
+- Instituições participantes e professor de demonstração pré-cadastrados automaticamente na inicialização (`DadosIniciaisConfig` e `ProfessorDemoConfig` / `ProfessorService`).
+- Validação dos dígitos verificadores de CPF e CNPJ (numérico e alfanumérico).
+- Verificação de unicidade de CPF, RG, CNPJ, e-mail e login.
+- Senhas armazenadas com **hash BCrypt**.
+- Autenticação real por login e senha com **sessão HTTP**, proteção **CSRF** e suporte a **CORS**.
 
 ### Moedas e extratos
 
-- Conta individual de moedas para alunos e professores.
-- Crédito de **1.000 moedas por professor, por semestre**, sem substituir o saldo remanescente.
-- Controle para não duplicar o crédito no mesmo semestre.
-- Transferência de moedas **somente de professor para aluno**, com valor positivo e motivo obrigatório.
-- Validação de saldo suficiente e registro de débito/crédito relacionados à mesma operação.
-- Consulta do saldo e extrato do próprio usuário.
-- Registro das operações em transações de banco de dados.
+- Conta individual de moedas para alunos e professores (`Conta` vinculada a `Usuario` com controle de concorrência otimista `@Version` e bloqueio pessimista `PESSIMISTIC_WRITE`).
+- Crédito automático de **1.000 moedas por professor a cada semestre**, acumulável ao saldo corrente e com controle por `periodoSemestre` para impedir duplicidade no mesmo semestre.
+- Transferência de moedas de professor para aluno com saldo suficiente, valor positivo, motivo obrigatório e identificador único de operação (`operacaoId`).
+- Consulta de saldo e extrato de transações (`CREDITO_SEMESTRAL`, `ENVIO`, `RECEBIMENTO`, `RESGATE`).
 
 ### Vantagens e resgates
 
-- CRUD de vantagens pela empresa responsável, incluindo descrição, imagem por URL HTTPS e custo em moedas.
-- Catálogo de vantagens para consulta pelos alunos.
-- Bloqueio de alterações/exclusões em vantagens que já possuem resgates.
-- Resgate por aluno com saldo suficiente, **desconto das moedas** e **cupom individual**.
-- Histórico de cupons do aluno e lançamento de resgate no extrato.
+- CRUD de vantagens pela empresa parceira proprietária (descrição, URL HTTPS da foto do produto e custo em moedas).
+- Catálogo de vantagens disponível para consulta pelos alunos.
+- Proteção contra alteração ou exclusão de vantagens que já possuem resgates vinculados.
+- Resgate de vantagem com desconto imediato do saldo do aluno, geração de cupom único (`MDE-<UUID>`) e registro no extrato.
+- Consulta de cupons resgatados pelo aluno (`GET /api/resgates/me`) e conferência de cupons pela empresa parceira (`GET /api/resgates/empresa`).
 
 ### Notificações
 
-- Registro de notificação ao aluno quando recebe moedas.
-- Registro de notificações de resgate para aluno e empresa.
-- Processamento de e-mail **após o commit** da transação, por evento.
-- **Simulação de envio no terminal**, habilitada por padrão, sem depender de servidor SMTP.
+- Persistência de notificações tipadas (`TipoNotificacao`: `RECEBIMENTO_MOEDAS`, `CUPOM_RESGATE`, `CONFERENCIA_EMPRESA`).
+- Disparo de e-mails **após o commit** da transação (`@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)`):
+  - E-mail ao aluno ao receber moedas de um professor.
+  - E-mail ao aluno com o cupom gerado no resgate de vantagem.
+  - E-mail à empresa parceira com o mesmo código de cupom para conferência presencial.
 
 ## 🧰 Tecnologias
 
@@ -100,343 +96,232 @@ O cadastro de professores **não é público**. Para testes locais, pode ser hab
 | Linguagem | Java 21 |
 | Framework backend | Spring Boot 4.1.2 |
 | API REST e MVC | Spring Web MVC |
-| Autenticação e autorização | Spring Security |
+| Autenticação e autorização | Spring Security (Sessão HTTP, BCrypt, CSRF, CORS) |
 | Validação de entrada | Jakarta Bean Validation |
-| Persistência | Spring Data JPA e Hibernate |
-| Banco de desenvolvimento | H2, em arquivo local |
-| Interface | HTML5, CSS3 e JavaScript (Fetch API) |
-| Agendamento | Spring Scheduling |
-| Notificações por e-mail | Spring Mail / JavaMailSender |
-| Testes | JUnit 5, Spring Boot Test, MockMvc e Mockito |
-| Dependências e build | Maven |
-| Desenvolvimento | Visual Studio Code |
+| Persistência e ORM | Spring Data JPA e Hibernate |
+| Banco de dados | H2 Database (arquivo local / container e em memória nos testes) |
+| Interface gráfica (View) | HTML5, CSS3 e JavaScript (Fetch API) |
+| Agendamento | Spring Scheduling (`@Scheduled` + `ApplicationReadyEvent`) |
+| Notificações por e-mail | Spring Mail / `JavaMailSender` (com modo simulado padrão) |
+| Implantação na nuvem | Docker, Render (Back-end) e Vercel (Front-end / Edge Proxy) |
+| Testes automatizados | JUnit 5, Spring Boot Test, MockMvc e Mockito |
 
 ## 🏗️ Arquitetura MVC
 
-A aplicação combina **MVC** com uma separação interna em camadas:
+A aplicação segue o padrão **MVC** aliado à organização em camadas:
 
-- **View:** páginas estáticas, estilos e JavaScript que interagem com a API via `fetch`.
-- **Controller:** endpoints REST, validação de entrada e tratamento das solicitações HTTP.
-- **Service:** regras de negócio, autorização vinculada ao usuário, transações, créditos, transferências e resgates.
-- **Repository:** acesso a dados com Spring Data JPA.
-- **Entity / Model:** representação das entidades de domínio e dos relacionamentos JPA.
-- **Infraestrutura:** configurações de segurança, agendamento do crédito semestral e integração de e-mail.
+- **View (`src/main/resources/static`):** interface web SPA (`index.html`, `css/style.css`, `js/app.js`) que consome a API REST.
+- **Controller (`controller/`):** endpoints REST (`AutenticacaoController`, `AlunoController`, `EmpresaParceiraController`, `InstituicaoController`, `MoedaController`, `ExtratoController`, `VantagemController`, `ResgateController`).
+- **Model — Service (`model/service/`):** regras de negócio, validações de domínio e controle transacional (`AlunoService`, `EmpresaParceiraService`, `ProfessorService`, `InstituicaoService`, `AutenticacaoService`, `MoedaService`, `ContaService`, `CreditoSemestralService`, `ExtratoService`, `VantagemService`, `ResgateService`, `NotificacaoService`).
+- **Model — Repository (`model/repository/`):** interfaces Spring Data JPA para acesso ao banco de dados.
+- **Model — Entity (`model/entity/`):** entidades JPA (`Usuario`, `Aluno`, `Professor`, `EmpresaParceira`, `Instituicao`, `Conta`, `Transacao`, `Vantagem`, `Resgate`, `Notificacao`).
+- **Infraestrutura (`infrastructure/` e `config/`):** segurança (`SecurityConfig`), carga inicial (`DadosIniciaisConfig`, `ProfessorDemoConfig`), agendamento semestral (`CreditoSemestralJob`) e envio de e-mails (`EmailGatewayPadrao`, `NotificacaoEmailListener`, `CupomResgatadoEmailListener`).
 
 ```mermaid
 flowchart TD
-    U[Usuário no navegador] --> V[View: HTML, CSS e JavaScript]
-    V -->|HTTP / JSON| C[Controllers REST]
-    C --> S[Services / Regras de negócio]
-    S --> R[Repositories JPA]
-    R --> H[(Banco H2)]
-    S --> E[Eventos de notificação]
-    E --> M[EmailGateway / SMTP ou simulação]
+    U["Usuário no Navegador"] --> V["View: HTML5, CSS3 e JavaScript (Vercel / Static)"]
+    V -->|"HTTPS / JSON (Sessão + CSRF)"| C["Controllers REST (Render / Spring Boot)"]
+    C --> S["Services / Regras de Negócio"]
+    S --> R["Repositories Spring Data JPA"]
+    R --> H[("Banco de Dados H2")]
+    S --> E["Eventos Transacionais (AFTER_COMMIT)"]
+    E --> M["EmailGateway / SMTP ou Simulação"]
 ```
-
-### Exemplo: transferência de moedas
-
-1. O professor autenticado informa o aluno, a quantidade e o motivo.
-2. O Controller valida a solicitação e chama o Service.
-3. O Service identifica o professor, verifica o aluno e bloqueia as contas envolvidas.
-4. O saldo do professor é reduzido e o do aluno é aumentado dentro da **mesma transação**.
-5. O sistema grava as movimentações e registra a notificação.
-6. Após a confirmação no banco, é processada a tentativa de envio do e-mail.
 
 ## 🗃️ Modelo de dados e persistência
 
-Principais entidades:
+| Entidade | Tabela | Papel e atributos principais |
+| --- | --- | --- |
+| `Usuario` | `usuarios` | Classe base abstrata (`JOINED`): `id`, `nome`, `email`, `login`, `senhaHash`. |
+| `Aluno` | `alunos` | Subclasse de `Usuario`: `cpf`, `rg`, `endereco`, `curso`, `instituicao`. |
+| `Professor` | `professores` | Subclasse de `Usuario`: `cpf`, `departamento`, `instituicao`. |
+| `EmpresaParceira` | `empresas` | Subclasse de `Usuario`: `cnpj`. |
+| `Instituicao` | `instituicoes` | Instituição de ensino pré-cadastrada: `id`, `nome`. |
+| `Conta` | `contas` | Carteira de moedas de aluno ou professor: `id`, `usuario`, `saldo`, `versao` (`@Version`). |
+| `Transacao` | `transacoes` | Histórico financeiro: `id`, `conta`, `valor`, `tipo`, `motivo`, `data`, `periodoSemestre`, `operacaoId`. |
+| `Vantagem` | `vantagens` | Benefício oferecido por empresa: `id`, `empresa`, `descricao`, `foto`, `custoMoedas`. |
+| `Resgate` | `resgates` | Cupom emitido ao aluno: `id`, `aluno`, `vantagem`, `codigoCupom`, `data`. |
+| `Notificacao` | `notificacoes` | Registro de notificação enviada ao usuário: `id`, `usuario`, `mensagem`, `tipo`. |
 
-| Entidade | Papel |
-| --- | --- |
-| `Usuario` | Dados comuns de identificação e autenticação. |
-| `Aluno`, `Professor`, `EmpresaParceira` | Perfis especializados de usuário. |
-| `Instituicao` | Instituição de ensino vinculada aos alunos e professores. |
-| `Conta` | Saldo de moedas e controle de versão. |
-| `Transacao` | Movimentações de crédito, envio, recebimento e resgate. |
-| `Vantagem` | Benefício e custo em moedas, vinculados à empresa. |
-| `Resgate` | Vantagem resgatada pelo aluno, data e código do cupom. |
-| `Notificacao` | Mensagens relacionadas a recebimentos e resgates. |
+## 📊 Diagramas UML (Release 01 e Release 02)
 
-A herança entre `Usuario` e seus perfis é mapeada com JPA (`JOINED`). O H2 é persistido em arquivo durante a execução normal e é substituído por um banco em memória durante os testes automatizados.
+Todos os diagramas (imagens `.png` e fontes `.puml`) estão atualizados e alinhados com o código-fonte em [`moeda-estudantil-starter/Diagramas/`](moeda-estudantil-starter/Diagramas/):
 
-**Integridade:** operações financeiras utilizam `@Transactional`; as contas usam bloqueio pessimista nas alterações de saldo. O crédito semestral possui identificação de período para evitar duplicidade. O sistema também registra um identificador comum para os dois lançamentos de cada transferência.
+1. **Diagrama de Casos de Uso (`Lab03S01`):** [`Diagrama Caso de Uso.png`](moeda-estudantil-starter/Diagramas/Diagrama%20Caso%20de%20Uso.png) | [`.puml`](moeda-estudantil-starter/Diagramas/Diagrama%20Caso%20de%20Uso.puml)
+2. **Diagrama de Classes (`Lab03S01` / atualizado na Release 02):** [`Diagrama de Classes.png`](moeda-estudantil-starter/Diagramas/Diagrama%20de%20Classes.png) | [`.puml`](moeda-estudantil-starter/Diagramas/Diagrama%20de%20Classes.puml)
+3. **Diagrama de Componentes MVC (`Lab03S01`):** [`Diagrama de componentes.png`](moeda-estudantil-starter/Diagramas/Diagrama%20de%20componentes.png) | [`.puml`](moeda-estudantil-starter/Diagramas/Diagrama%20de%20componentes.puml)
+4. **Modelo Entidade-Relacionamento — ER (`Lab03S02`):** [`Diagrama ER.png`](moeda-estudantil-starter/Diagramas/Diagrama%20ER.png) | [`.puml`](moeda-estudantil-starter/Diagramas/Diagrama%20ER.puml)
+5. **Diagramas de Sequência MVC (`Lab04S01`):** [`Diagrama de sequencia.png`](moeda-estudantil-starter/Diagramas/Diagrama%20de%20sequencia.png) | [`.puml`](moeda-estudantil-starter/Diagramas/Diagrama%20de%20sequencia.puml)
+6. **Diagrama de Visão Geral de Interação UML (`Lab04S01`):** [`Diagrama de visao geral.png`](moeda-estudantil-starter/Diagramas/Diagrama%20de%20visao%20geral.png) | [`.puml`](moeda-estudantil-starter/Diagramas/Diagrama%20de%20visao%20geral.puml)
+7. **Diagrama de Implantação (`Lab04S02`):** [`Diagrama de Implantacao.png`](moeda-estudantil-starter/Diagramas/Diagrama%20de%20Implantacao.png) | [`.puml`](moeda-estudantil-starter/Diagramas/Diagrama%20de%20Implantacao.puml)
 
-> Não apague a pasta `data/` se desejar preservar os registros criados localmente. Arquivos do banco não devem ser versionados no Git.
-
-## 🚀 Como executar
+## 🚀 Como executar localmente
 
 ### Pré-requisitos
 
-- **JDK 21** instalado ou configurado no VS Code.
-- **Maven** para execução pelo terminal, ou as extensões Java/Maven do VS Code.
-- Navegador atualizado.
+- **JDK 21** instalado.
+- **Maven 3.9+** (ou extensão Java/Maven do VS Code / IntelliJ).
 
-> Execute os comandos **na pasta que contém o `pom.xml`** (`moeda-estudantil-starter`, se você manteve a estrutura inicial).
-
-### Pelo terminal
+### Passo a passo pelo terminal
 
 ```bash
+cd moeda-estudantil-starter
 mvn clean test
 mvn spring-boot:run
 ```
 
-Depois acesse:
+Acesse no navegador: **http://localhost:8080**
 
-**http://localhost:8080**
+### Professor pré-cadastrado (habilitado por padrão)
 
-A aplicação usa a porta `8080` por padrão e cria/atualiza o banco em `./data/moeda-estudantil`, relativo ao diretório de execução.
+Ao iniciar a aplicação, a instituição **PUC Minas** e o professor de demonstração são pré-cadastrados automaticamente (de forma idempotente) e recebem o crédito semestral de **1.000 moedas**:
 
-### Pelo Visual Studio Code (sem Maven global)
+- **Login:** `professordemo`
+- **Senha padrão:** `MinhaSenha123!` (pode ser alterada antes da primeira criação via variável de ambiente `APP_PROFESSOR_DEMO_SENHA`).
 
-1. Abra o projeto e localize a pasta que contém `pom.xml`.
-2. Certifique-se de que as extensões **Extension Pack for Java** e **Test Runner for Java** estejam instaladas.
-3. Acesse **Executar e Depurar** (`Ctrl + Shift + D`).
-4. Selecione a configuração **Moeda Estudantil** e inicie a aplicação.
-5. Abra **http://localhost:8080**.
+## ☁️ Implantação na Nuvem (Vercel e Render — Lab04S02)
 
-Se o workspace do VS Code estiver aberto **um nível acima** do projeto Maven, o diretório de execução (`cwd`) deve apontar para `moeda-estudantil-starter`.
+O repositório já inclui todos os arquivos necessários para implantar o back-end no **Render** e o front-end na **Vercel**:
 
-### Professor de demonstração
+- [`Dockerfile`](Dockerfile) e [`moeda-estudantil-starter/Dockerfile`](moeda-estudantil-starter/Dockerfile): build multi-stage Maven + Eclipse Temurin JRE 21.
+- [`render.yaml`](render.yaml): Blueprint do Render configurando o serviço web Docker, porta `8080` e variáveis do professor pré-cadastrado.
+- [`vercel.json`](vercel.json): configuração da Vercel para servir os arquivos estáticos do front-end (`index.html`, `style.css`, `app.js`) e redirecionar chamadas `/api/*` via proxy (`rewrites`) para o back-end no Render, preservando cookies de sessão e CSRF no mesmo domínio.
 
-Para criar um professor fictício no ambiente local, configure estas variáveis de ambiente **antes de iniciar a aplicação**:
+### 1. Implantando o Back-end (e interface integrada) no Render
 
-```properties
-APP_PROFESSOR_DEMO_ENABLED=true
-APP_PROFESSOR_DEMO_SENHA=<defina-uma-senha-de-desenvolvimento-com-8-ou-mais-caracteres>
-```
+1. Crie um novo **Web Service** no [Render](https://render.com) conectado a este repositório GitHub (ou utilize **New $\rightarrow$ Blueprint** para ler o [`render.yaml`](render.yaml)).
+2. Se configurar manualmente:
+   - **Runtime:** `Docker`
+   - **Root Directory:** `moeda-estudantil-starter` (ou vazio, pois há `Dockerfile` também na raiz)
+   - **Environment Variables:**
+     - `PORT` = `8080`
+     - `APP_PROFESSOR_DEMO_ENABLED` = `true`
+     - `APP_PROFESSOR_DEMO_SENHA` = `MinhaSenha123!`
+3. Após o deploy, o Render disponibilizará uma URL como `https://moeda-estudantil-api.onrender.com`.
 
-- **Login gerado:** `professordemo`.
-- **Senha:** a que foi definida em `APP_PROFESSOR_DEMO_SENHA` na primeira criação.
-- O cadastro é idempotente: não recria o professor a cada reinicialização.
-- Alterar a variável após a criação **não troca** a senha já armazenada no banco.
+### 2. Implantando o Front-end na Vercel
 
-**Não publique senhas no repositório.** O `.vscode/launch.json` local pode ser usado para fornecer as variáveis, mas deve permanecer ignorado pelo Git. O professor de demonstração não deve ser habilitado em produção.
-
-### Banco H2
-
-As configurações principais ficam em `src/main/resources/application.properties`:
-
-```properties
-spring.datasource.url=${SPRING_DATASOURCE_URL:jdbc:h2:file:./data/moeda-estudantil;DB_CLOSE_ON_EXIT=FALSE}
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.open-in-view=false
-```
-
-Para execução normal, utilize banco em arquivo. Os testes configuram H2 em memória e não devem modificar os cadastros da aplicação.
+1. No arquivo [`vercel.json`](vercel.json), confirme se a URL em `destination` (`https://moeda-estudantil-api.onrender.com/api/:path*`) corresponde à URL gerada para o seu serviço no Render.
+2. Importe o repositório na [Vercel](https://vercel.com) com **Framework Preset: Other** e clique em **Deploy**.
+3. A Vercel servirá a interface gráfica globalmente via CDN e encaminhará todas as requisições `/api/*` ao back-end no Render.
 
 ## ✉️ Configuração de e-mail
 
-O modo padrão é **simulado**:
+Por padrão, o envio de e-mail roda em modo **simulado** (`app.email.enabled=false`), registrando no console todas as mensagens com o prefixo `[EMAIL SIMULADO]`.
+
+Para habilitar SMTP real, configure as variáveis de ambiente:
 
 ```properties
-app.email.enabled=false
+APP_EMAIL_ENABLED=true
+MAIL_FROM=seu-email@dominio.com
+SPRING_MAIL_HOST=smtp.seuprovedor.com
+SPRING_MAIL_PORT=587
+SPRING_MAIL_USERNAME=usuario
+SPRING_MAIL_PASSWORD=senha
 ```
-
-Nesse modo, a aplicação escreve mensagens identificadas por `[EMAIL SIMULADO]` no log, sem enviar mensagens reais.
-
-Para usar SMTP, defina `app.email.enabled=true`, um remetente e as propriedades Spring Mail para o seu provedor. Exemplo **somente ilustrativo**:
-
-```properties
-app.email.enabled=true
-app.email.from=${MAIL_FROM}
-spring.mail.host=${MAIL_HOST}
-spring.mail.port=${MAIL_PORT}
-spring.mail.username=${MAIL_USERNAME}
-spring.mail.password=${MAIL_PASSWORD}
-spring.mail.properties.mail.smtp.auth=true
-spring.mail.properties.mail.smtp.starttls.enable=true
-```
-
-Os valores reais dependem do serviço contratado. **Nunca envie credenciais reais ao GitHub.**
-
-O processamento de eventos após a transação evita que um erro de e-mail reverta um crédito ou resgate já confirmado. Porém, o protótipo **não implementa fila persistente nem tentativas automáticas de reenvio**.
 
 ## 🌐 Rotas da API
 
-A API usa o prefixo `/api`. Rotas protegidas exigem uma sessão autenticada. Operações de escrita feitas pela interface também enviam o token CSRF.
-
 ### Autenticação e cadastros
 
-| Método | Rota | Acesso / operação |
+| Método | Rota | Perfil / Descrição |
 | --- | --- | --- |
-| `GET` | `/api/auth/csrf` | Preparar token CSRF. |
-| `POST` | `/api/auth/login` | Login por formulário (`login` e `senha`). |
-| `POST` | `/api/auth/logout` | Encerrar sessão. |
-| `GET` | `/api/auth/me` | Consultar dados e perfil do usuário autenticado. |
-| `GET` | `/api/instituicoes` | Consultar instituições. |
-| `POST` | `/api/alunos` | Cadastro público de aluno. |
-| `GET` | `/api/alunos` e `/api/alunos/{id}` | Consultar cadastro de aluno conforme autorização. |
-| `PUT` / `DELETE` | `/api/alunos/{id}` | Alterar/excluir o próprio cadastro de aluno. |
-| `POST` | `/api/empresas` | Cadastro público de empresa parceira. |
-| `GET` | `/api/empresas` e `/api/empresas/{id}` | Consultar cadastro conforme autorização. |
-| `PUT` / `DELETE` | `/api/empresas/{id}` | Alterar/excluir o próprio cadastro de empresa. |
+| `GET` | `/api/auth/csrf` | Público: gera cookie `XSRF-TOKEN`. |
+| `POST` | `/api/auth/login` | Público: autentica usuário (`login` e `senha`). |
+| `POST` | `/api/auth/logout` | Autenticado: encerra a sessão HTTP. |
+| `GET` | `/api/auth/me` | Autenticado: retorna ID, nome, login e perfil (`ALUNO`, `PROFESSOR`, `EMPRESA`). |
+| `GET` | `/api/instituicoes` | Público: lista instituições pré-cadastradas. |
+| `POST` | `/api/alunos` | Público: cadastro de aluno. |
+| `GET` / `PUT` / `DELETE` | `/api/alunos/{id}` | `ALUNO`: consulta, atualiza ou exclui o próprio cadastro. |
+| `POST` | `/api/empresas` | Público: cadastro de empresa parceira. |
+| `GET` / `PUT` / `DELETE` | `/api/empresas/{id}` | `EMPRESA`: consulta, atualiza ou exclui o próprio cadastro. |
 
 ### Moedas e extratos
 
-| Método | Rota | Acesso / operação |
+| Método | Rota | Perfil / Descrição |
 | --- | --- | --- |
-| `GET` | `/api/extratos/me` | Aluno ou professor: próprio saldo e extrato. |
-| `GET` | `/api/moedas/alunos` | Professor: listar alunos disponíveis para transferência. |
-| `POST` | `/api/moedas/enviar` | Professor: transferir moedas com justificativa. |
-
-Exemplo de corpo para `POST /api/moedas/enviar`:
-
-```json
-{
-  "alunoId": 1,
-  "quantidade": 150,
-  "motivo": "Excelente participação em aula"
-}
-```
+| `GET` | `/api/extratos/me` | `ALUNO` ou `PROFESSOR`: consulta saldo atual e lista de transações. |
+| `GET` | `/api/moedas/alunos` | `PROFESSOR`: lista alunos para envio de moedas. |
+| `POST` | `/api/moedas/enviar` | `PROFESSOR`: envia moedas a um aluno com motivo obrigatório. |
 
 ### Vantagens e resgates
 
-| Método | Rota | Acesso / operação |
+| Método | Rota | Perfil / Descrição |
 | --- | --- | --- |
-| `GET` | `/api/vantagens` | Aluno ou empresa: consultar catálogo. |
-| `GET` | `/api/vantagens/{id}` | Aluno ou empresa: consultar vantagem. |
-| `GET` | `/api/vantagens/minhas` | Empresa: listar próprias vantagens. |
-| `POST` | `/api/vantagens` | Empresa: cadastrar vantagem. |
-| `PUT` / `DELETE` | `/api/vantagens/{id}` | Empresa: administrar uma vantagem própria. |
-| `POST` | `/api/resgates` | Aluno: resgatar uma vantagem. |
-| `GET` | `/api/resgates/me` | Aluno: consultar seus cupons. |
-
-Exemplo de cadastro de vantagem:
-
-```json
-{
-  "descricao": "Combo café e pão de queijo",
-  "foto": "https://exemplo.com/imagem.jpg",
-  "custoMoedas": 100
-}
-```
-
-Exemplo de solicitação de resgate:
-
-```json
-{
-  "vantagemId": 1
-}
-```
-
-> Os identificadores `1` dos exemplos são ilustrativos. Use os IDs existentes no banco. Para chamadas HTTP fora da interface, também é necessário lidar com a sessão e o CSRF.
+| `GET` | `/api/vantagens` | `ALUNO` ou `EMPRESA`: lista catálogo de vantagens disponíveis. |
+| `GET` | `/api/vantagens/minhas` | `EMPRESA`: lista vantagens da própria empresa. |
+| `POST` / `PUT` / `DELETE` | `/api/vantagens` e `/api/vantagens/{id}` | `EMPRESA`: cadastra, edita ou exclui vantagem própria (sem resgates). |
+| `POST` | `/api/resgates` | `ALUNO`: resgata uma vantagem, desconta saldo e gera código de cupom. |
+| `GET` | `/api/resgates/me` | `ALUNO`: lista os cupons resgatados pelo aluno. |
+| `GET` | `/api/resgates/empresa` | `EMPRESA`: lista os cupons resgatados nas vantagens da empresa para conferência. |
 
 ## 🧪 Testes
 
-Os testes foram criados com **JUnit 5**, **MockMvc**, **Mockito** e H2 em memória, incluindo cenários de sucesso, validação e autorização.
+A suíte automatizada utiliza **JUnit 5**, **MockMvc**, **Mockito** e banco **H2 em memória** (`src/test/resources/application.properties`):
 
-| Classe de teste | Escopo |
+| Classe de teste | Escopo verificado |
 | --- | --- |
-| `DocumentoValidatorTest` | CPF numérico e CNPJ numérico/alfanumérico; documentos inválidos. |
-| `MoedaEstudantilApplicationTests` | Inicialização do contexto Spring. |
-| `CadastroIntegracaoTest` | CRUDs, login, senha inválida, CSRF, perfis e acesso a outros cadastros. |
-| `MoedaServiceTest` | Crédito semestral, ausência de duplicação, transferência e extratos. |
-| `NotificacaoServiceTest` | Persistência da notificação e publicação do evento. |
-| `VantagemIntegracaoTest` | CRUD de vantagens, propriedade, permissões e custo inválido. |
-| `ResgateIntegracaoTest` | Resgate, saldo insuficiente, autorização e consulta de cupons. |
-
-### Executando
-
-Pelo terminal, na pasta do `pom.xml`:
-
-```bash
-mvn test
-```
-
-Ou, no VS Code, abra a classe de teste e clique em **Run Test** ou use o painel **Testing**.
-
-**Importante:** os testes foram validando funcionalidades ao longo do desenvolvimento. Antes da entrega, execute **toda a suíte de uma vez** e registre o resultado final. Testes automatizados com rollback não confirmam o envio efetivo de e-mails; essa parte deve ser conferida com uma operação real no navegador e, se SMTP estiver ativo, com o serviço de e-mail.
+| `DocumentoValidatorTest` | Validação de CPF numérico e CNPJ numérico/alfanumérico. |
+| `MoedaEstudantilApplicationTests` | Inicialização do contexto Spring Boot. |
+| `CadastroIntegracaoTest` | CRUDs de aluno e empresa, login dos 3 perfis, bloqueio sem login, CSRF e isolamento entre usuários. |
+| `MoedaServiceTest` | Crédito semestral de 1.000 moedas, bloqueio de duplicidade no semestre, envio de moedas e extrato. |
+| `NotificacaoServiceTest` | Persistência de notificação com `TipoNotificacao` e publicação de evento. |
+| `VantagemIntegracaoTest` | CRUD de vantagens, validação de proprietário, bloqueio para alunos e validação de custo. |
+| `ResgateIntegracaoTest` | Resgate com desconto de moedas, falha por saldo insuficiente, consulta de cupons pelo aluno e conferência pela empresa. |
 
 ## 🎬 Demonstração do fluxo
 
-Roteiro sugerido para demonstrar o protótipo:
-
-1. **Empresa parceira:** fazer login e cadastrar uma vantagem de **100 moedas**.
-2. **Professor:** fazer login, verificar o crédito semestral e transferir **150 moedas** para um aluno, informando o motivo.
-3. **Aluno:** fazer login e consultar o extrato com o recebimento de **150 moedas**.
-4. **Aluno:** abrir o catálogo e resgatar a vantagem de **100 moedas**.
-5. **Aluno:** verificar o novo saldo de **50 moedas**, o lançamento no extrato e o cupom gerado.
-6. **Terminal:** conferir os e-mails simulados relativos à transferência e ao resgate.
-7. **Persistência:** reiniciar a aplicação e confirmar que saldos, movimentações e cupons permanecem registrados.
-
-> Os saldos do roteiro pressupõem contas sem movimentações anteriores. Em um banco já utilizado, considere os saldos reais e confira a variação exata de cada operação.
+1. **Empresa parceira:** criar conta (ou fazer login) e cadastrar uma vantagem de **100 moedas** com descrição e URL HTTPS de imagem.
+2. **Professor (`professordemo` / `MinhaSenha123!`):** fazer login, conferir o saldo inicial de **1.000 moedas** do crédito semestral e transferir **150 moedas** para o aluno com um motivo de reconhecimento.
+3. **Aluno:** fazer login, visualizar o saldo de **150 moedas** no extrato e resgatar a vantagem de **100 moedas**.
+4. **Aluno:** verificar o saldo atualizado (**50 moedas**), o débito no extrato e o código do cupom (`MDE-...`) em **Meus cupons**.
+5. **Empresa parceira:** acessar a seção **Cupons para conferência** (e o log de e-mail) para conferir o código do cupom emitido ao aluno.
 
 ## 📁 Estrutura do projeto
 
 ```text
-moeda-estudantil-starter/
-├── pom.xml
-├── README.md
-├── Diagramas/
-├── data/                         # Banco H2 local (não versionar)
-└── src/
-    ├── main/
-    │   ├── java/br/edu/pucminas/moedaestudantil/
-    │   │   ├── config/           # Segurança e dados de demonstração
-    │   │   ├── controller/       # Endpoints REST
-    │   │   ├── dto/
-    │   │   │   ├── request/      # Entrada e validação
-    │   │   │   └── response/     # Respostas da API
-    │   │   ├── exception/        # Tratamento de erros
-    │   │   ├── infrastructure/
-    │   │   │   ├── email/        # Gateway, eventos e listeners
-    │   │   │   └── scheduling/   # Crédito semestral agendado
-    │   │   └── model/
-    │   │       ├── entity/       # Entidades JPA
-    │   │       ├── enums/        # Tipos de transação/notificação
-    │   │       ├── repository/   # Spring Data JPA
-    │   │       ├── service/      # Regras de negócio
-    │   │       └── validation/   # Validação de documentos
-    │   └── resources/
-    │       ├── application.properties
-    │       └── static/
-    │           ├── index.html
-    │           ├── css/style.css
-    │           └── js/app.js
-    └── test/java/br/edu/pucminas/moedaestudantil/
-        └── ...                  # Testes unitários e de integração
+moeda-estudantil-estrutura-inicial/
+├── Dockerfile                        # Build Docker multi-stage na raiz
+├── render.yaml                       # Blueprint de implantação no Render
+├── vercel.json                       # Configuração de implantação e proxy na Vercel
+├── README.md                         # Documentação completa do projeto
+└── moeda-estudantil-starter/
+    ├── Dockerfile                    # Build Docker multi-stage do módulo Maven
+    ├── pom.xml
+    ├── Diagramas/                    # Diagramas UML (.png e .puml) da Release 01 e 02
+    └── src/
+        ├── main/
+        │   ├── java/br/edu/pucminas/moedaestudantil/
+        │   │   ├── config/           # SecurityConfig, DadosIniciaisConfig, ProfessorDemoConfig
+        │   │   ├── controller/       # Endpoints REST (MVC Controller)
+        │   │   ├── dto/              # Records de Request e Response
+        │   │   ├── exception/        # GlobalExceptionHandler e exceções de domínio
+        │   │   ├── infrastructure/   # EmailGateway, EventListeners e CreditoSemestralJob
+        │   │   └── model/            # Entidades JPA, Enums, Repositories, Services e Validação
+        │   └── resources/
+        │       ├── application.properties
+        │       └── static/           # Interface gráfica MVC View (index.html, style.css, app.js)
+        └── test/
+            ├── java/br/edu/pucminas/moedaestudantil/
+            └── resources/application.properties
 ```
 
 ## 🔒 Regras de negócio e segurança
 
-- O usuário acessa apenas as operações autorizadas ao seu **perfil**.
-- Alunos e empresas podem modificar apenas seus próprios cadastros.
-- Somente o professor pode transferir moedas; somente o aluno pode resgatar vantagens.
-- Moedas não podem ser transferidas em quantidade zero ou negativa nem acima do saldo disponível.
-- O resgate exige saldo suficiente e registra um débito no extrato.
-- O crédito semestral do professor é **cumulativo** e não deve ser concedido duas vezes no mesmo período.
-- Uma empresa não pode editar ou excluir vantagens de outra empresa.
-- Vantagens com resgates registrados têm alteração e exclusão bloqueadas.
-- Senhas são armazenadas como hash BCrypt; a interface usa sessão HTTP e CSRF.
-- O envio de e-mail ocorre após a confirmação no banco, sem integrar a transação financeira.
-
-**Atenção aos dados locais:** evite versionar `.env`, `.vscode/launch.json`, `data/*.mv.db`, `data/*.trace.db` e quaisquer arquivos com credenciais ou dados reais de usuários.
-
-## 🔭 Limitações e melhorias futuras
-
-Este é um **protótipo acadêmico**, não uma implantação de produção. Pontos para evolução:
-
-- Configuração e verificação de entrega de **SMTP real**.
-- Fila persistente, registro de falhas e **reenvio de notificações**.
-- Tela e endpoint para a empresa **conferir/validar o cupom** e marcar seu uso.
-- Testes adicionais de **concorrência**, tentativas simultâneas de resgate e comportamento sob falhas.
-- Revisão da exclusão de usuários com contas, transações e resgates associados; preferência por desativação lógica quando houver histórico.
-- Controle de tentativas de login, recuperação de senha e gestão institucional dos professores.
-- Migrações versionadas do banco, observabilidade e implantação com banco adequado para múltiplos usuários.
-- Upload seguro e armazenamento de imagens, em vez de apenas links externos.
+- Autorização estrita por perfil (`ROLE_ALUNO`, `ROLE_PROFESSOR`, `ROLE_EMPRESA`) e verificação de titularidade na camada `Service`.
+- Contas bloqueadas com `PESSIMISTIC_WRITE` em ordem determinística de IDs durante transferências para evitar *deadlocks* e condições de corrida.
+- E-mails disparados exclusivamente na fase `AFTER_COMMIT`, garantindo que falhas externas de SMTP não desfaçam transações financeiras já confirmadas.
 
 ## 🎓 Entregas acadêmicas
 
-O desenvolvimento foi organizado em três sprints:
-
-| Sprint | Entregas abordadas |
+| Release / Etapa | Entregas realizadas |
 | --- | --- |
-| **Sprint 01** | Levantamento de casos de uso, histórias de usuário, diagrama de classes e diagrama de componentes. |
-| **Sprint 02** | Modelo entidade-relacionamento, escolha do ORM/DAO, estrutura MVC, banco e CRUD inicial de alunos e empresas. |
-| **Sprint 03** | Integração do protótipo, autenticação, moedas, vantagens, resgates, testes, documentação e demonstração da arquitetura/persistência. |
-
-Os diagramas devem ser mantidos atualizados na pasta `Diagramas/` e coerentes com a implementação final. A apresentação da Sprint 03 deve explicar a arquitetura, as tecnologias utilizadas, a persistência e demonstrar o sistema em funcionamento.
+| **Release 01 — Lab03S01** | Histórias de usuário, Diagrama de Casos de Uso, Diagrama de Classes e Diagrama de Componentes. |
+| **Release 01 — Lab03S02** | Modelo ER, persistência JPA/Hibernate e versão inicial dos CRUDs de aluno e empresa parceira. |
+| **Release 01 — Lab03S03** | Versão final dos CRUDs, arquitetura MVC e apresentação da camada de persistência. |
+| **Release 02 — Lab04S01** | Diagramas de Sequência MVC, Diagrama de Visão Geral de Interação UML e implementação dos casos de uso restantes (moedas, crédito semestral, extrato, vantagens, resgates, cupons e notificações por e-mail). |
+| **Release 02 — Lab04S02** | Diagrama de Implantação UML, interface gráfica completa e configuração de implantação na nuvem (Vercel e Render). |
 
 ---
 
-**Projeto acadêmico desenvolvido para fins educacionais.**
+**Projeto acadêmico desenvolvido para o curso de Engenharia de Software — PUC Minas.**

@@ -1,0 +1,57 @@
+@startuml
+title Sistema de Moeda Estudantil - Diagrama de Casos de Uso
+
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+
+actor "Usuário" as Usuario
+actor "Aluno" as Aluno
+actor "Professor" as Professor
+actor "Empresa Parceira" as Empresa
+actor "Serviço de E-mail" as Email <<Sistema Externo>>
+
+Usuario <|-- Aluno
+Usuario <|-- Professor
+Usuario <|-- Empresa
+
+rectangle "Sistema de Moeda Estudantil" {
+    usecase "Realizar Login / Logout" as UC_Login
+    usecase "Gerenciar Cadastro de Aluno\n(Cadastrar, Consultar, Editar, Excluir)" as UC_Aluno
+    usecase "Gerenciar Cadastro de Empresa\n(Cadastrar, Consultar, Editar, Excluir)" as UC_Empresa
+    usecase "Consultar Saldo e Extrato" as UC_Extrato
+    usecase "Receber Crédito Semestral\n(1.000 moedas cumulativas)" as UC_Credito
+    usecase "Enviar Moedas a Aluno\n(com motivo obrigatório)" as UC_Enviar
+    usecase "Notificar Aluno por E-mail\n(Recebimento de Moedas)" as UC_EmailMoeda
+    usecase "Gerenciar Vantagens\n(Cadastrar, Editar, Excluir)" as UC_GerVantagem
+    usecase "Consultar Catálogo de Vantagens" as UC_CatVantagem
+    usecase "Resgatar Vantagem" as UC_Resgatar
+    usecase "Enviar Cupom por E-mail\n(Aluno e Empresa Parceira)" as UC_EmailCupom
+    usecase "Consultar Cupons Resgatados /\nConferir Código de Troca" as UC_Cupons
+}
+
+Usuario -- UC_Login
+
+Aluno -- UC_Aluno
+Aluno -- UC_Extrato
+Aluno -- UC_CatVantagem
+Aluno -- UC_Resgatar
+Aluno -- UC_Cupons
+
+Professor -- UC_Extrato
+Professor -- UC_Credito
+Professor -- UC_Enviar
+
+Empresa -- UC_Empresa
+Empresa -- UC_GerVantagem
+Empresa -- UC_CatVantagem
+Empresa -- UC_Cupons
+
+UC_Enviar ..> UC_EmailMoeda : <<include>>
+UC_Resgatar ..> UC_EmailCupom : <<include>>
+
+UC_EmailMoeda -- Email
+UC_EmailCupom -- Email
+
+@enduml

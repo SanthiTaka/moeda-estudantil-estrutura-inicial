@@ -1,8 +1,8 @@
-
 package br.edu.pucminas.moedaestudantil.model.service;
 
 import br.edu.pucminas.moedaestudantil.infrastructure.email.*;
 import br.edu.pucminas.moedaestudantil.model.entity.*;
+import br.edu.pucminas.moedaestudantil.model.enums.TipoNotificacao;
 import br.edu.pucminas.moedaestudantil.model.repository.NotificacaoRepository;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -22,7 +22,6 @@ public class NotificacaoService {
         this.eventos = eventos;
     }
 
-    // Mantem o recebimento de moedas que ja funciona
     public void registrarRecebimento(
             Aluno aluno,
             int quantidade,
@@ -31,7 +30,7 @@ public class NotificacaoService {
 
         registrar(
             aluno,
-            "RECEBIMENTO_MOEDAS",
+            TipoNotificacao.RECEBIMENTO_MOEDAS.name(),
             "Voce recebeu " + quantidade +
             " moedas em sua conta."
         );
@@ -47,7 +46,6 @@ public class NotificacaoService {
         );
     }
 
-    // Nova notificacao de resgate
     public void registrarResgate(
             Aluno aluno,
             Vantagem vantagem,
@@ -58,7 +56,7 @@ public class NotificacaoService {
 
         registrar(
             aluno,
-            "CUPOM_RESGATE",
+            TipoNotificacao.CUPOM_RESGATE.name(),
             "Resgate realizado: " +
             vantagem.getDescricao() +
             ". Cupom: " + resgate.getCodigoCupom()
@@ -66,7 +64,7 @@ public class NotificacaoService {
 
         registrar(
             empresa,
-            "CONFERENCIA_EMPRESA",
+            TipoNotificacao.CONFERENCIA_EMPRESA.name(),
             "Novo resgate de " +
             vantagem.getDescricao() +
             ". Cupom: " + resgate.getCodigoCupom()

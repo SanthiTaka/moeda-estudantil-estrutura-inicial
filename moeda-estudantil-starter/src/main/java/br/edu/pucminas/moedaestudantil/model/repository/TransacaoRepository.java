@@ -1,4 +1,3 @@
-
 package br.edu.pucminas.moedaestudantil.model.repository;
 
 import java.util.List;
@@ -13,6 +12,8 @@ public interface TransacaoRepository
     List<Transacao> findByConta_IdOrderByDataDescIdDesc(
         Long contaId
     );
+
+    boolean existsByConta_Id(Long contaId);
 
     boolean existsByConta_IdAndPeriodoSemestre(
         Long contaId,

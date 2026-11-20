@@ -1,0 +1,121 @@
+@startuml
+title Sistema de Moeda Estudantil - Diagrama de Classes
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam class {
+    BackgroundColor #F8FAFC
+    BorderColor #334155
+}
+
+abstract class Usuario {
+    - id: Long
+    - nome: String
+    - email: String
+    - login: String
+    - senhaHash: String
+}
+
+class Aluno {
+    - cpf: String
+    - rg: String
+    - endereco: String
+    - curso: String
+}
+
+class Professor {
+    - cpf: String
+    - departamento: String
+}
+
+class EmpresaParceira {
+    - cnpj: String
+}
+
+class Instituicao {
+    - id: Long
+    - nome: String
+}
+
+class Conta {
+    - id: Long
+    - saldo: Integer
+    - versao: Long
+}
+
+class Transacao {
+    - id: Long
+    - valor: Integer
+    - tipo: String
+    - motivo: String
+    - data: LocalDateTime
+    - periodoSemestre: String
+    - operacaoId: String
+}
+
+class Vantagem {
+    - id: Long
+    - descricao: String
+    - foto: String
+    - custoMoedas: Integer
+}
+
+class Resgate {
+    - id: Long
+    - codigoCupom: String
+    - data: LocalDateTime
+}
+
+class Notificacao {
+    - id: Long
+    - mensagem: String
+    - tipo: String
+}
+
+enum TipoTransacao {
+    CREDITO_SEMESTRAL
+    ENVIO
+    RECEBIMENTO
+    RESGATE
+}
+
+enum TipoNotificacao {
+    RECEBIMENTO_MOEDAS
+    CUPOM_RESGATE
+    CONFERENCIA_EMPRESA
+}
+
+Usuario <|-- Aluno
+Usuario <|-- Professor
+Usuario <|-- EmpresaParceira
+
+Instituicao "1" -- "0..*" Aluno : matricula <
+Instituicao "1" -- "0..*" Professor : vincula <
+
+Usuario "1" -- "0..1" Conta : titular <
+Conta "1" -- "0..*" Transacao : registra >
+
+EmpresaParceira "1" -- "0..*" Vantagem : oferece >
+Aluno "1" -- "0..*" Resgate : realiza >
+Vantagem "1" -- "0..*" Resgate : refere-se a <
+
+Usuario "1" -- "0..*" Notificacao : recebe >
+
+Transacao ..> TipoTransacao : <<uses>>
+Notificacao ..> TipoNotificacao : <<uses>>
+
+note right of Conta
+  Apenas Aluno e Professor possuem Conta.
+  O campo versao (@Version) e o bloqueio
+  pessimista garantem consistência concorrente.
+end note
+
+note bottom of Transacao
+  periodoSemestre evita duplicidade do crédito
+  semestral de 1.000 moedas.
+  operacaoId vincula débito e crédito de
+  uma transferência entre professor e aluno.
+end note
+
+@enduml

@@ -205,4 +205,26 @@ class ResgateIntegracaoTest {
         .andExpect(jsonPath("$[0].codigoCupom")
             .isNotEmpty());
     }
+
+    @Test
+    @WithMockUser(
+        username = "cafeteriateste",
+        roles = "EMPRESA"
+    )
+    void empresaDeveConsultarCuponsParaConferencia() throws Exception {
+
+        Resgate resgate = new Resgate();
+        resgate.setAluno(aluno);
+        resgate.setVantagem(vantagem);
+        resgate.setCodigoCupom("MDE-CUPOMCONFERENCIA123");
+        resgate.setData(java.time.LocalDateTime.now());
+        resgates.saveAndFlush(resgate);
+
+        mvc.perform(
+            get("/api/resgates/empresa")
+        )
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].codigoCupom")
+            .value("MDE-CUPOMCONFERENCIA123"));
+    }
 }

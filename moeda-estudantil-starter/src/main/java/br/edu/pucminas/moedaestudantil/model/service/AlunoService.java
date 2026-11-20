@@ -1,4 +1,3 @@
-
 package br.edu.pucminas.moedaestudantil.model.service;
 
 import java.util.List;
@@ -8,12 +7,18 @@ import br.edu.pucminas.moedaestudantil.dto.request.AlunoRequest;
 import br.edu.pucminas.moedaestudantil.dto.response.AlunoResponse;
 import br.edu.pucminas.moedaestudantil.exception.ConflitoCadastroException;
 import br.edu.pucminas.moedaestudantil.model.entity.Aluno;
+import br.edu.pucminas.moedaestudantil.model.entity.Conta;
 import br.edu.pucminas.moedaestudantil.model.entity.Instituicao;
 import br.edu.pucminas.moedaestudantil.model.repository.AlunoRepository;
+import br.edu.pucminas.moedaestudantil.model.repository.ContaRepository;
 import br.edu.pucminas.moedaestudantil.model.repository.InstituicaoRepository;
+import br.edu.pucminas.moedaestudantil.model.repository.NotificacaoRepository;
+import br.edu.pucminas.moedaestudantil.model.repository.ResgateRepository;
+import br.edu.pucminas.moedaestudantil.model.repository.TransacaoRepository;
 import br.edu.pucminas.moedaestudantil.model.validation.DocumentoValidator;
 
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,15 +27,27 @@ public class AlunoService {
 
     private final AlunoRepository alunos;
     private final InstituicaoRepository instituicoes;
+    private final ContaRepository contas;
+    private final TransacaoRepository transacoes;
+    private final ResgateRepository resgates;
+    private final NotificacaoRepository notificacoes;
     private final ValidacaoCadastro validacao;
 
     public AlunoService(
             AlunoRepository alunos,
             InstituicaoRepository instituicoes,
+            ContaRepository contas,
+            TransacaoRepository transacoes,
+            ResgateRepository resgates,
+            NotificacaoRepository notificacoes,
             ValidacaoCadastro validacao) {
 
         this.alunos = alunos;
         this.instituicoes = instituicoes;
+        this.contas = contas;
+        this.transacoes = transacoes;
+        this.resgates = resgates;
+        this.notificacoes = notificacoes;
         this.validacao = validacao;
     }
 
@@ -43,8 +60,22 @@ public class AlunoService {
     }
 
     @Transactional(readOnly = true)
+    public List<AlunoResponse> listarPorLogin(String login) {
+        return alunos.findByLoginIgnoreCase(login)
+                .map(a -> List.of(toResponse(a)))
+                .orElseGet(List::of);
+    }
+
+    @Transactional(readOnly = true)
     public AlunoResponse buscar(Long id) {
         return toResponse(achar(id));
+    }
+
+    @Transactional(readOnly = true)
+    public AlunoResponse buscarDoUsuario(Long id, String loginAutenticado) {
+        Aluno aluno = achar(id);
+        verificarDono(aluno, loginAutenticado);
+        return toResponse(aluno);
     }
 
     @Transactional
@@ -62,8 +93,62 @@ public class AlunoService {
     }
 
     @Transactional
+    public AlunoResponse atualizarDoUsuario(
+            Long id,
+            AlunoRequest dados,
+            String loginAutenticado) {
+
+        Aluno aluno = achar(id);
+        verificarDono(aluno, loginAutenticado);
+
+        if (!dados.login().trim().equalsIgnoreCase(loginAutenticado)) {
+            throw new IllegalArgumentException(
+                "O login nao pode ser alterado nesta etapa."
+            );
+        }
+
+        aplicar(aluno, dados, false);
+        return toResponse(alunos.save(aluno));
+    }
+
+    @Transactional
     public void excluir(Long id) {
-        alunos.delete(achar(id));
+        Aluno aluno = achar(id);
+
+        if (resgates.existsByAluno_Id(id)) {
+            throw new ConflitoCadastroException(
+                "Nao e possivel excluir o cadastro pois existem resgates vinculados."
+            );
+        }
+
+        Conta conta = contas.findByUsuario_Id(id).orElse(null);
+        if (conta != null) {
+            if (conta.getSaldo() > 0 || transacoes.existsByConta_Id(conta.getId())) {
+                throw new ConflitoCadastroException(
+                    "Nao e possivel excluir o cadastro pois existem movimentacoes ou saldo na conta."
+                );
+            }
+            contas.delete(conta);
+            contas.flush();
+        }
+
+        notificacoes.deleteByUsuario_Id(id);
+        alunos.delete(aluno);
+    }
+
+    @Transactional
+    public void excluirDoUsuario(Long id, String loginAutenticado) {
+        Aluno aluno = achar(id);
+        verificarDono(aluno, loginAutenticado);
+        excluir(id);
+    }
+
+    private void verificarDono(Aluno aluno, String loginAutenticado) {
+        if (!aluno.getLogin().equalsIgnoreCase(loginAutenticado)) {
+            throw new AccessDeniedException(
+                "Voce nao pode acessar outro cadastro."
+            );
+        }
     }
 
     private Aluno achar(Long id) {
@@ -80,10 +165,10 @@ public class AlunoService {
         String login = d.login().trim().toLowerCase();
         String cpf = d.cpf().trim();
         if (!DocumentoValidator.cpfValido(cpf)) {
-    throw new IllegalArgumentException(
-        "CPF invalido. Verifique os digitos informados."
-    );
-}
+            throw new IllegalArgumentException(
+                "CPF invalido. Verifique os digitos informados."
+            );
+        }
         String rg = d.rg().trim();
 
         validacao.conferirUnicidade(

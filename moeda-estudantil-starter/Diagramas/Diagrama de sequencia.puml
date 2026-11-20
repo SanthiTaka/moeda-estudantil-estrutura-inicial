@@ -1,0 +1,196 @@
+@startuml
+title Diagramas de Sequência (MVC) - Sistema de Moeda Estudantil
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequence {
+    ArrowColor #1E293B
+    LifeLineBorderColor #334155
+    ParticipantBackgroundColor #F8FAFC
+    ParticipantBorderColor #1E293B
+    ActorBorderColor #1E293B
+    ActorBackgroundColor #E2E8F0
+    BoxBackgroundColor #F1F5F9
+    BoxBorderColor #94A3B8
+}
+
+actor "Professor" as Prof
+actor "Aluno" as Alu
+actor "Empresa Parceira" as Emp
+
+box "View (Front-end)" #EFF6FF
+    participant "Interface Web\n(index.html / app.js)" as View
+end box
+
+box "Controller (REST API)" #F0FDF4
+    participant "MoedaController /\nResgateController /\nVantagemController" as Ctrl
+end box
+
+box "Model - Services & Regras de Negócio" #FEFCE8
+    participant "MoedaService /\nResgateService /\nVantagemService" as Svc
+    participant "ContaService" as ContaSvc
+    participant "NotificacaoService" as NotifSvc
+end box
+
+box "Model - Persistência JPA" #FAF5FF
+    participant "Repositories JPA\n(Usuario, Conta, Transacao,\nVantagem, Resgate, Notificacao)" as Repo
+    database "Banco H2" as DB
+end box
+
+box "Infraestrutura (Pós-Commit)" #FFF7ED
+    participant "EmailListeners &\nEmailGateway" as Mail
+end box
+
+== 1. Envio de Moedas (Professor -> Aluno) ==
+
+Prof -> View : Seleciona aluno, informa quantidade e motivo
+activate View
+View -> Ctrl : POST /api/moedas/enviar\n{alunoId, quantidade, motivo} + X-XSRF-TOKEN
+activate Ctrl
+Ctrl -> Svc : enviar(loginProfessor, dados)
+activate Svc
+
+Svc -> Repo : findByLoginIgnoreCase(loginProfessor)
+activate Repo
+Repo -> DB : SELECT professor
+DB --> Repo : Professor
+Repo --> Svc : Professor
+deactivate Repo
+
+Svc -> Repo : findById(alunoId)
+activate Repo
+Repo -> DB : SELECT aluno
+DB --> Repo : Aluno
+Repo --> Svc : Aluno
+deactivate Repo
+
+Svc -> ContaSvc : obterOuCriar(professor) e obterOuCriar(aluno)
+activate ContaSvc
+ContaSvc -> Repo : findByUsuario_Id(...)
+Repo -> DB : SELECT conta
+DB --> Repo : Conta
+ContaSvc --> Svc : Contas (origem, destino)
+deactivate ContaSvc
+
+Svc -> Repo : bloquearPorId(contaProfessorId) e bloquearPorId(contaAlunoId)
+activate Repo
+Repo -> DB : SELECT ... FOR UPDATE (PESSIMISTIC_WRITE)
+DB --> Repo : Contas bloqueadas
+Repo --> Svc : contaProfessor, contaAluno
+deactivate Repo
+
+alt Saldo do professor >= quantidade
+    Svc -> Svc : Debita contaProfessor (-quantidade)\nCredita contaAluno (+quantidade)
+    Svc -> Repo : save(Transacao ENVIO) e save(Transacao RECEBIMENTO)
+    activate Repo
+    Repo -> DB : INSERT INTO transacoes (operacao_id)
+    DB --> Repo : OK
+    deactivate Repo
+
+    Svc -> NotifSvc : registrarRecebimento(aluno, quantidade, motivo, nomeProf)
+    activate NotifSvc
+    NotifSvc -> Repo : save(Notificacao RECEBIMENTO_MOEDAS)
+    Repo -> DB : INSERT INTO notificacoes
+    NotifSvc -> Mail : publishEvent(MoedasRecebidasEvent) [AFTER_COMMIT]
+    deactivate NotifSvc
+
+    Svc --> Ctrl : Transação confirmada (Commit)
+    deactivate Svc
+
+    activate Mail
+    Mail -> Mail : enviarEmail(emailAluno, assunto, mensagem)
+    Mail --> Alu : E-mail de notificação de moedas recebidas
+    deactivate Mail
+
+    Ctrl --> View : HTTP 204 No Content
+    View --> Prof : Exibe confirmação e atualiza saldo/extrato
+else Saldo do professor < quantidade
+    Svc --> Ctrl : throw IllegalArgumentException("Saldo insuficiente")
+    Ctrl --> View : HTTP 400 Bad Request {"mensagem": "Saldo insuficiente..."}
+    View --> Prof : Exibe mensagem de erro
+end
+deactivate Ctrl
+deactivate View
+
+== 2. Cadastro de Vantagem (Empresa) e Resgate com Cupom (Aluno) ==
+
+Emp -> View : Preenche descrição, foto (HTTPS) e custo em moedas
+activate View
+View -> Ctrl : POST /api/vantagens {descricao, foto, custoMoedas}
+activate Ctrl
+Ctrl -> Svc : criar(loginEmpresa, dados)
+activate Svc
+Svc -> Repo : findByLoginIgnoreCase(loginEmpresa) e save(Vantagem)
+activate Repo
+Repo -> DB : INSERT INTO vantagens
+DB --> Repo : Vantagem criada
+Repo --> Svc : Vantagem
+deactivate Repo
+Svc --> Ctrl : VantagemResponse
+deactivate Svc
+Ctrl --> View : HTTP 201 Created
+View --> Emp : Exibe vantagem cadastrada
+deactivate Ctrl
+deactivate View
+
+Alu -> View : Consulta catálogo e clica em "Resgatar vantagem"
+activate View
+View -> Ctrl : POST /api/resgates {vantagemId}
+activate Ctrl
+Ctrl -> Svc : resgatar(loginAluno, dados)
+activate Svc
+
+Svc -> Repo : findByLoginIgnoreCase(loginAluno) e findById(vantagemId)
+activate Repo
+Repo -> DB : SELECT aluno, vantagem, empresa
+DB --> Repo : Aluno, Vantagem (custoMoedas)
+Repo --> Svc : Aluno, Vantagem
+deactivate Repo
+
+Svc -> ContaSvc : obterOuCriar(aluno)
+activate ContaSvc
+ContaSvc --> Svc : Conta
+deactivate ContaSvc
+
+Svc -> Repo : bloquearPorId(contaAlunoId)
+activate Repo
+Repo -> DB : SELECT ... FOR UPDATE
+DB --> Repo : Conta bloqueada (saldo atual)
+Repo --> Svc : Conta bloqueada
+deactivate Repo
+
+alt Saldo do aluno >= custoMoedas
+    Svc -> Svc : Debita contaAluno (-custoMoedas)\nGera código único (MDE-UUID)
+    Svc -> Repo : saveAndFlush(Resgate) e save(Transacao RESGATE)
+    activate Repo
+    Repo -> DB : INSERT INTO resgates, INSERT INTO transacoes
+    DB --> Repo : OK
+    deactivate Repo
+
+    Svc -> NotifSvc : registrarResgate(aluno, vantagem, resgate, custo)
+    activate NotifSvc
+    NotifSvc -> Repo : save(Notificacao CUPOM_RESGATE)\nsave(Notificacao CONFERENCIA_EMPRESA)
+    Repo -> DB : INSERT INTO notificacoes (2x)
+    NotifSvc -> Mail : publishEvent(CupomResgatadoEvent) [AFTER_COMMIT]
+    deactivate NotifSvc
+
+    Svc --> Ctrl : ResgateResponse (codigoCupom, data)
+    deactivate Svc
+
+    activate Mail
+    Mail -> Mail : enviar(emailAluno, cupom) e enviar(emailEmpresa, codigoConferencia)
+    Mail --> Alu : E-mail com cupom de resgate
+    Mail --> Emp : E-mail com código para conferência
+    deactivate Mail
+
+    Ctrl --> View : HTTP 201 Created {codigoCupom, ...}
+    View --> Alu : Exibe código do cupom e atualiza saldo/extrato
+else Saldo do aluno < custoMoedas
+    Svc --> Ctrl : throw IllegalArgumentException("Saldo insuficiente")
+    Ctrl --> View : HTTP 400 Bad Request {"mensagem": "Saldo insuficiente..."}
+    View --> Alu : Exibe mensagem de saldo insuficiente
+end
+deactivate Ctrl
+deactivate View
+
+@enduml

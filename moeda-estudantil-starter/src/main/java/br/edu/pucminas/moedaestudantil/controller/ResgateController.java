@@ -1,4 +1,3 @@
-
 package br.edu.pucminas.moedaestudantil.controller;
 
 import java.net.URI;
@@ -46,6 +45,15 @@ public class ResgateController {
             Authentication authentication) {
 
         return service.meusResgates(
+            authentication.getName()
+        );
+    }
+
+    @GetMapping("/empresa")
+    public List<ResgateResponse> resgatesDaEmpresa(
+            Authentication authentication) {
+
+        return service.resgatesDaEmpresa(
             authentication.getName()
         );
     }

@@ -1,4 +1,3 @@
-
 package br.edu.pucminas.moedaestudantil.model.repository;
 
 import java.util.List;
@@ -11,7 +10,13 @@ public interface ResgateRepository
 
     boolean existsByVantagem_Id(Long vantagemId);
 
+    boolean existsByAluno_Id(Long alunoId);
+
     List<Resgate> findByAluno_IdOrderByDataDescIdDesc(
         Long alunoId
+    );
+
+    List<Resgate> findByVantagem_Empresa_IdOrderByDataDescIdDesc(
+        Long empresaId
     );
 }

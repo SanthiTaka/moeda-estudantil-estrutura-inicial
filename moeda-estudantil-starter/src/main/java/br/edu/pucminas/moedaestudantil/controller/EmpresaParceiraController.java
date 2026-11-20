@@ -1,4 +1,3 @@
-
 package br.edu.pucminas.moedaestudantil.controller;
 
 import java.net.URI;
@@ -11,7 +10,6 @@ import br.edu.pucminas.moedaestudantil.model.service.EmpresaParceiraService;
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -41,10 +39,7 @@ public class EmpresaParceiraController {
     public List<EmpresaParceiraResponse> listar(
             Authentication auth) {
 
-        return service.listar().stream()
-                .filter(e -> e.login()
-                    .equalsIgnoreCase(auth.getName()))
-                .toList();
+        return service.listarPorLogin(auth.getName());
     }
 
     @GetMapping("/{id}")
@@ -52,8 +47,7 @@ public class EmpresaParceiraController {
             @PathVariable Long id,
             Authentication auth) {
 
-        verificarDono(id, auth);
-        return service.buscar(id);
+        return service.buscarDoUsuario(id, auth.getName());
     }
 
     @PutMapping("/{id}")
@@ -62,16 +56,7 @@ public class EmpresaParceiraController {
             @Valid @RequestBody EmpresaParceiraRequest dados,
             Authentication auth) {
 
-        verificarDono(id, auth);
-
-        if (!dados.login().trim()
-                .equalsIgnoreCase(auth.getName())) {
-            throw new IllegalArgumentException(
-                "O login nao pode ser alterado nesta etapa."
-            );
-        }
-
-        return service.atualizar(id, dados);
+        return service.atualizarDoUsuario(id, dados, auth.getName());
     }
 
     @DeleteMapping("/{id}")
@@ -79,22 +64,8 @@ public class EmpresaParceiraController {
             @PathVariable Long id,
             Authentication auth) {
 
-        verificarDono(id, auth);
-        service.excluir(id);
+        service.excluirDoUsuario(id, auth.getName());
 
         return ResponseEntity.noContent().build();
-    }
-
-    private void verificarDono(Long id, Authentication auth) {
-
-        EmpresaParceiraResponse empresa = service.buscar(id);
-
-        if (!empresa.login()
-                .equalsIgnoreCase(auth.getName())) {
-
-            throw new AccessDeniedException(
-                "Voce nao pode acessar outro cadastro."
-            );
-        }
     }
 }

@@ -1,4 +1,3 @@
-
 package br.edu.pucminas.moedaestudantil.model.service;
 
 import java.time.LocalDateTime;
@@ -152,6 +151,20 @@ public class ResgateService {
             .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<ResgateResponse> resgatesDaEmpresa(String login) {
+
+        EmpresaParceira empresa = localizarEmpresa(login);
+
+        return resgates
+            .findByVantagem_Empresa_IdOrderByDataDescIdDesc(
+                empresa.getId()
+            )
+            .stream()
+            .map(this::converter)
+            .toList();
+    }
+
     private Aluno localizarAluno(String login) {
 
         Usuario usuario = usuarios
@@ -169,6 +182,25 @@ public class ResgateService {
         }
 
         return aluno;
+    }
+
+    private EmpresaParceira localizarEmpresa(String login) {
+
+        Usuario usuario = usuarios
+            .findByLoginIgnoreCase(login)
+            .orElseThrow(() ->
+                new NoSuchElementException(
+                    "Usuario nao encontrado."
+                )
+            );
+
+        if (!(usuario instanceof EmpresaParceira empresa)) {
+            throw new AccessDeniedException(
+                "Acesso permitido somente a empresas."
+            );
+        }
+
+        return empresa;
     }
 
     private ResgateResponse converter(Resgate resgate) {

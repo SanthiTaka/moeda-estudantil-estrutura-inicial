@@ -1,0 +1,99 @@
+@startuml
+mainframe sd Visão Geral de Interação - Sistema de Moeda Estudantil
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam activity {
+    BackgroundColor #F8FAFC
+    BorderColor #1E293B
+    DiamondBackgroundColor #FEF9C3
+    DiamondBorderColor #854D0E
+}
+skinparam partition {
+    BackgroundColor #FFFFFF
+    BorderColor #334155
+}
+
+start
+
+partition "sd Acesso Inicial" {
+    :Acessar Sistema de Moeda Estudantil (Interface Web SPA);
+}
+
+if (Usuário possui conta cadastrada?) then (Não [Aluno ou Empresa])
+    partition "ref Cadastro Público" {
+        :Cadastrar Aluno (POST /api/alunos)\nou Empresa Parceira (POST /api/empresas);
+    }
+else (Sim [ou Professor pré-cadastrado])
+endif
+
+partition "ref Autenticação e Sessão" {
+    :Obter Token CSRF (GET /api/auth/csrf)\nAutenticar Login e Senha (POST /api/auth/login)\nIdentificar Perfil (GET /api/auth/me);
+}
+
+switch (Qual é o perfil autenticado?)
+case ( [PROFESSOR] )
+    partition "ref Crédito Semestral" {
+        :Verificar / Creditar Cota Semestral de 1.000 Moedas\n(CreditoSemestralService);
+    }
+    partition "ref Extrato do Professor" {
+        :Consultar Saldo e Extrato (GET /api/extratos/me);
+    }
+    partition "ref Envio de Moedas" {
+        :Selecionar Aluno e Solicitar Transferência com Motivo\n(GET /api/moedas/alunos -> POST /api/moedas/enviar);
+    }
+    if (Professor possui saldo suficiente?) then ([Sim])
+        partition "ref Processar Transferência e Notificar" {
+            :Debitar Professor, Creditar Aluno e Gravar Transações\n(MoedaService @Transactional);
+            :Publicar Evento e Enviar E-mail ao Aluno\n(NotificacaoService -> NotificacaoEmailListener);
+        }
+    else ([Não])
+        partition "sd Falha por Saldo Insuficiente" {
+            :Retornar HTTP 400 Bad Request e Exibir Mensagem de Erro;
+        }
+    endif
+
+case ( [ALUNO] )
+    partition "ref Extrato do Aluno" {
+        :Consultar Saldo e Extrato (GET /api/extratos/me);
+    }
+    partition "ref Catálogo de Vantagens" {
+        :Consultar Vantagens Disponíveis (GET /api/vantagens);
+    }
+    if (Deseja resgatar uma vantagem?) then ([Sim])
+        partition "ref Solicitação de Resgate" {
+            :Solicitar Resgate da Vantagem (POST /api/resgates);
+        }
+        if (Aluno possui saldo suficiente?) then ([Sim])
+            partition "ref Emitir Cupom e Notificar Participantes" {
+                :Debitar Saldo, Gerar Código Único (MDE-*)\ne Registrar Resgate (ResgateService @Transactional);
+                :Enviar E-mail com Cupom ao Aluno e à Empresa Parceira\n(CupomResgatadoEmailListener AFTER_COMMIT);
+            }
+            partition "ref Meus Cupons" {
+                :Consultar Cupons Resgatados (GET /api/resgates/me);
+            }
+        else ([Não])
+            partition "sd Falha por Saldo Insuficiente" {
+                :Retornar HTTP 400 Bad Request e Exibir Mensagem de Erro;
+            }
+        endif
+    else ([Não])
+    endif
+
+case ( [EMPRESA PARCEIRA] )
+    partition "ref Gerenciamento de Vantagens" {
+        :Cadastrar, Editar ou Excluir Vantagens Próprias\n(POST / PUT / DELETE /api/vantagens);
+        :Listar Minhas Vantagens (GET /api/vantagens/minhas);
+    }
+    partition "ref Conferência de Trocas" {
+        :Consultar Cupons Resgatados e Conferir Código\n(GET /api/resgates/empresa + E-mail Recebido);
+    }
+endswitch
+
+partition "ref Encerramento de Sessão" {
+    :Realizar Logout (POST /api/auth/logout);
+}
+
+stop
+
+@enduml

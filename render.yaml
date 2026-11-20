@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: moeda-estudantil-api
+    runtime: docker
+    rootDir: moeda-estudantil-starter
+    plan: free
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: APP_PROFESSOR_DEMO_ENABLED
+        value: "true"
+      - key: APP_PROFESSOR_DEMO_SENHA
+        value: MinhaSenha123!
+      - key: APP_EMAIL_ENABLED
+        value: "false"

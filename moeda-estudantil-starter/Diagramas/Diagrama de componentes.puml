@@ -1,0 +1,63 @@
+@startuml
+title Sistema de Moeda Estudantil - Diagrama de Componentes (Arquitetura MVC)
+
+left to right direction
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+package "View (Apresentação)" {
+    component [Interface Web SPA\n(index.html, style.css, app.js)] as UI
+}
+
+package "Segurança (Infraestrutura Web)" {
+    component [Spring Security\n(Sessão HTTP, BCrypt, CSRF, CORS)] as Sec
+}
+
+package "Controller (Camada REST)" {
+    component [AutenticacaoController\nAlunoController\nEmpresaParceiraController\nInstituicaoController] as CadCtrl
+    component [MoedaController\nExtratoController] as MoedaCtrl
+    component [VantagemController\nResgateController] as VantCtrl
+}
+
+package "Model (Regras de Negócio e Persistência)" {
+    component [AlunoService\nEmpresaParceiraService\nProfessorService\nInstituicaoService\nAutenticacaoService] as CadSvc
+    component [MoedaService\nContaService\nExtratoService\nCreditoSemestralService] as MoedaSvc
+    component [VantagemService\nResgateService] as VantSvc
+    component [NotificacaoService] as NotifSvc
+    component [Repositories Spring Data JPA\n(Hibernate ORM)] as Repo
+}
+
+package "Infraestrutura (Agendamento e Mensageria)" {
+    component [CreditoSemestralJob\n(@Scheduled / Startup)] as Job
+    component [TransactionalEventListeners\n& EmailGatewayPadrao] as EmailComp
+}
+
+database "Banco de Dados H2" as DB
+component [Servidor SMTP Externo] as SMTP
+
+UI --> Sec : "HTTP / JSON\n(Cookies JSESSIONID + XSRF-TOKEN)"
+Sec --> CadCtrl
+Sec --> MoedaCtrl
+Sec --> VantCtrl
+
+CadCtrl --> CadSvc
+MoedaCtrl --> MoedaSvc
+VantCtrl --> VantSvc
+
+Job --> MoedaSvc : "creditarProfessor()"
+
+MoedaSvc --> NotifSvc : "registrarRecebimento()"
+VantSvc --> NotifSvc : "registrarResgate()"
+
+CadSvc --> Repo
+MoedaSvc --> Repo
+VantSvc --> Repo
+NotifSvc --> Repo
+
+NotifSvc --> EmailComp : "Spring Events\n(AFTER_COMMIT)"
+EmailComp --> SMTP : "JavaMailSender /\nLog Simulado"
+
+Repo --> DB : "JDBC / SQL"
+
+@enduml

@@ -1,0 +1,53 @@
+@startuml
+title Diagrama de Implantação - Sistema de Moeda Estudantil
+
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam node {
+    BackgroundColor #F8FAFC
+    BorderColor #334155
+}
+skinparam artifact {
+    BackgroundColor #EFF6FF
+    BorderColor #1D4ED8
+}
+skinparam database {
+    BackgroundColor #FEF3C7
+    BorderColor #B45309
+}
+
+node "<<device>>\nDispositivo do Usuário\n(Desktop / Mobile)" as Cliente {
+    node "<<executionEnvironment>>\nNavegador Web" as Browser {
+        artifact "Interface Web SPA\n(index.html, style.css, app.js)" as SPA
+    }
+}
+
+cloud "<<cloud>>\nVercel (Front-end Hosting & Edge Network)" as Vercel {
+    node "<<executionEnvironment>>\nVercel Edge CDN / Proxy" as VercelEdge {
+        artifact "Assets Estáticos\n(HTML5 / CSS3 / JS)" as StaticAssets
+        artifact "vercel.json\n(Proxy Rewrites /api/*)" as VercelProxy
+    }
+}
+
+cloud "<<cloud>>\nRender (Cloud Application Platform)" as Render {
+    node "<<dockerContainer>>\nContainer Docker (Eclipse Temurin JRE 21)" as DockerNode {
+        node "<<executionEnvironment>>\nSpring Boot 4.1.2 (Embedded Tomcat :8080)" as SpringBoot {
+            artifact "moeda-estudantil.jar\n(MVC: Controllers, Services,\nSecurity, Repositories, Scheduler)" as AppJar
+        }
+        database "<<database>>\nBanco de Dados H2\n(/app/data/moeda-estudantil.mv.db)" as H2DB
+    }
+}
+
+node "<<externalSystem>>\nProvedor de E-mail Externo" as MailServer {
+    artifact "Servidor SMTP\n(JavaMailSender / Simulação Log)" as SMTP
+}
+
+Browser -down-> VercelEdge : "HTTPS (TLS 1.3)\nPorta 443"
+SPA -right-> VercelProxy : "Fetch API (JSON)\nSessão HTTP + Header X-XSRF-TOKEN"
+VercelProxy -down-> SpringBoot : "HTTPS / REST API (/api/**)\nJSON"
+Browser ..> SpringBoot : "Acesso direto opcional\nHTTPS (:443 -> :8080)"
+AppJar -down-> H2DB : "JDBC / Spring Data JPA\n(Hibernate ORM)"
+AppJar -right-> SMTP : "SMTP / STARTTLS\n(Notificações pós-commit)"
+
+@enduml

@@ -863,13 +863,30 @@ $("cancelar-edicao-vantagem").addEventListener(
 
 async function carregarMeusResgates() {
 
-    const aluno = sessao && sessao.perfil === "ALUNO";
+    const podeVerCupons =
+        sessao && ["ALUNO", "EMPRESA"].includes(sessao.perfil);
 
-    mostrar("area-resgates", aluno);
+    mostrar("area-resgates", podeVerCupons);
 
-    if (!aluno) return;
+    if (!podeVerCupons) return;
 
-    const resgates = await api("/api/resgates/me");
+    const empresa = sessao.perfil === "EMPRESA";
+
+    if ($("titulo-resgates")) {
+        $("titulo-resgates").textContent = empresa
+            ? "Cupons para conferência"
+            : "Meus cupons";
+    }
+
+    if ($("descricao-resgates")) {
+        $("descricao-resgates").textContent = empresa
+            ? "Códigos gerados nos resgates das vantagens da sua empresa."
+            : "Aqui ficam os cupons das vantagens que você resgatou.";
+    }
+
+    const resgates = await api(
+        empresa ? "/api/resgates/empresa" : "/api/resgates/me"
+    );
 
     const lista = $("lista-resgates");
     lista.replaceChildren();
@@ -877,8 +894,9 @@ async function carregarMeusResgates() {
     if (resgates.length === 0) {
         const mensagem = document.createElement("p");
 
-        mensagem.textContent =
-            "Você ainda não resgatou nenhuma vantagem.";
+        mensagem.textContent = empresa
+            ? "Nenhum cupom resgatado nas suas vantagens até o momento."
+            : "Você ainda não resgatou nenhuma vantagem.";
 
         lista.appendChild(mensagem);
         return;

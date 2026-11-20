@@ -1,0 +1,11 @@
+**/target/
+.idea/
+**/.idea/
+*.iml
+.vscode/
+**/.vscode/
+.DS_Store
+**/data/*.mv.db
+**/data/*.trace.db
+.env
+**/.env

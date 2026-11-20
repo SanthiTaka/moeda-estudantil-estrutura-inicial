@@ -1,32 +1,24 @@
-
 package br.edu.pucminas.moedaestudantil.controller;
 
 import java.util.List;
 
 import br.edu.pucminas.moedaestudantil.dto.response.InstituicaoResponse;
-import br.edu.pucminas.moedaestudantil.model.repository.InstituicaoRepository;
+import br.edu.pucminas.moedaestudantil.model.service.InstituicaoService;
 
-import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/instituicoes")
 public class InstituicaoController {
 
-    private final InstituicaoRepository repository;
+    private final InstituicaoService service;
 
-    public InstituicaoController(InstituicaoRepository repository) {
-        this.repository = repository;
+    public InstituicaoController(InstituicaoService service) {
+        this.service = service;
     }
 
     @GetMapping
     public List<InstituicaoResponse> listar() {
-        return repository.findAll(Sort.by("nome"))
-                .stream()
-                .map(i -> new InstituicaoResponse(
-                        i.getId(),
-                        i.getNome()
-                ))
-                .toList();
+        return service.listar();
     }
 }

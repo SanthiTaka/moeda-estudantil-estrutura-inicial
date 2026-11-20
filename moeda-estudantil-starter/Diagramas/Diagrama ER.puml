@@ -1,0 +1,114 @@
+@startuml
+title Sistema de Moeda Estudantil - Modelo Entidade-Relacionamento (ER)
+
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam entity {
+    BackgroundColor #F8FAFC
+    BorderColor #334155
+}
+
+entity "instituicoes (Instituicao)" as Instituicao {
+    * id : BIGINT <<PK>>
+    --
+    * nome : VARCHAR(255) <<UQ>>
+}
+
+entity "usuarios (Usuario)" as Usuario {
+    * id : BIGINT <<PK>>
+    --
+    * nome : VARCHAR(255)
+    * email : VARCHAR(255) <<UQ>>
+    * login : VARCHAR(255) <<UQ>>
+    * senha_hash : VARCHAR(255)
+}
+
+entity "alunos (Aluno)" as Aluno {
+    * usuario_id : BIGINT <<PK, FK>>
+    --
+    * cpf : VARCHAR(11) <<UQ>>
+    * rg : VARCHAR(20) <<UQ>>
+    * endereco : VARCHAR(255)
+    * curso : VARCHAR(255)
+    * instituicao_id : BIGINT <<FK>>
+}
+
+entity "professores (Professor)" as Professor {
+    * usuario_id : BIGINT <<PK, FK>>
+    --
+    * cpf : VARCHAR(11) <<UQ>>
+    * departamento : VARCHAR(255)
+    * instituicao_id : BIGINT <<FK>>
+}
+
+entity "empresas (EmpresaParceira)" as EmpresaParceira {
+    * usuario_id : BIGINT <<PK, FK>>
+    --
+    * cnpj : VARCHAR(14) <<UQ>>
+}
+
+entity "contas (Conta)" as Conta {
+    * id : BIGINT <<PK>>
+    --
+    * usuario_id : BIGINT <<FK, UQ>>
+    * saldo : INTEGER
+    versao : BIGINT
+}
+
+entity "transacoes (Transacao)" as Transacao {
+    * id : BIGINT <<PK>>
+    --
+    * conta_id : BIGINT <<FK>>
+    * valor : INTEGER
+    * tipo : VARCHAR(40)
+    motivo : VARCHAR(500)
+    * data : TIMESTAMP
+    periodo_semestre : VARCHAR(8)
+    operacao_id : VARCHAR(36)
+}
+
+entity "vantagens (Vantagem)" as Vantagem {
+    * id : BIGINT <<PK>>
+    --
+    * empresa_id : BIGINT <<FK>>
+    * descricao : VARCHAR(255)
+    * foto : VARCHAR(255)
+    * custo_moedas : INTEGER
+}
+
+entity "resgates (Resgate)" as Resgate {
+    * id : BIGINT <<PK>>
+    --
+    * aluno_id : BIGINT <<FK>>
+    * vantagem_id : BIGINT <<FK>>
+    * codigo_cupom : VARCHAR(64) <<UQ>>
+    * data : TIMESTAMP
+}
+
+entity "notificacoes (Notificacao)" as Notificacao {
+    * id : BIGINT <<PK>>
+    --
+    * usuario_id : BIGINT <<FK>>
+    * mensagem : VARCHAR(500)
+    * tipo : VARCHAR(40)
+}
+
+Instituicao ||--o{ Aluno
+Instituicao ||--o{ Professor
+
+Usuario ||--o| Aluno
+Usuario ||--o| Professor
+Usuario ||--o| EmpresaParceira
+
+Usuario ||--o| Conta
+Conta ||--o{ Transacao
+
+Usuario ||--o{ Notificacao
+
+EmpresaParceira ||--o{ Vantagem
+Aluno ||--o{ Resgate
+Vantagem ||--o{ Resgate
+
+@enduml
