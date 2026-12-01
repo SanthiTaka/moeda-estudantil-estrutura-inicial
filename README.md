@@ -179,6 +179,18 @@ Ao iniciar a aplicação, a instituição **PUC Minas** e o professor de demonst
 - **Login:** `professordemo`
 - **Senha padrão:** `MinhaSenha123!` (pode ser alterada antes da primeira criação via variável de ambiente `APP_PROFESSOR_DEMO_SENHA`).
 
+### Contas de demonstração para testes
+
+Junto com o professor, um aluno e uma empresa parceira de demonstração também são criados automaticamente (`ContasDemoConfig`), para que qualquer pessoa possa testar os três perfis sem se cadastrar:
+
+| Perfil | Login | Senha |
+| --- | --- | --- |
+| Professor | `professordemo` | `MinhaSenha123!` |
+| Aluno | `alunodemo` | `AlunoDemo123!` |
+| Empresa parceira | `empresademo` | `EmpresaDemo123!` |
+
+As senhas podem ser alteradas pelas variáveis `APP_PROFESSOR_DEMO_SENHA`, `APP_ALUNO_DEMO_SENHA` e `APP_EMPRESA_DEMO_SENHA`.
+
 ## ☁️ Implantação na Nuvem (Vercel e Render — Lab04S02)
 
 O repositório já inclui todos os arquivos necessários para implantar o back-end no **Render** e o front-end na **Vercel**:
