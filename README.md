@@ -10,6 +10,33 @@
 * **Aluno:** Santhiago Takaesu
 * **Orientadora / Professora:** Milena Menezes Adão
 
+## 🌐 Acesse o sistema online
+
+| | Link |
+| --- | --- |
+| **Aplicação (Front-end — Vercel)** | **https://moeda-estudantil-estrutura-inicial-pi.vercel.app/** |
+| **API (Back-end — Render)** | https://moeda-estudantil-api-santhi.onrender.com |
+| **Repositório** | https://github.com/SanthiTaka/moeda-estudantil-estrutura-inicial |
+
+### 🔑 Contas de teste
+
+| Perfil | Login | Senha |
+| --- | --- | --- |
+| Professor | `professordemo` | `MinhaSenha123!` |
+| Aluno | `alunodemo` | `AlunoDemo123!` |
+| Empresa parceira | `empresademo` | `EmpresaDemo123!` |
+
+Também é possível criar novos alunos e empresas pelos botões **Cadastrar Aluno** e **Cadastrar Empresa** na tela de login (é exigido CPF/CNPJ válido).
+
+**Sugestão de roteiro de teste:**
+
+1. Entre como **empresa** e cadastre uma vantagem.
+2. Entre como **professor** e envie moedas para o `alunodemo`.
+3. Entre como **aluno**, confira o extrato e resgate a vantagem para gerar o cupom.
+
+> ⏳ **Atenção:** o back-end roda no plano gratuito do Render, que hiberna após ~15 minutos sem uso. O primeiro acesso pode levar até 1 minuto — se o login falhar logo de início, aguarde e tente novamente.
+> O banco de dados (H2) é reiniciado a cada reinício do servidor: cadastros feitos durante os testes podem ser apagados, mas as três contas acima são recriadas automaticamente.
+
 ## 📖 Sobre o projeto
 
 O **Sistema de Moeda Estudantil** é uma aplicação web desenvolvida em arquitetura **MVC** que estimula o reconhecimento do mérito estudantil por meio de uma moeda virtual. Professores recebem uma cota cumulativa de **1.000 moedas a cada semestre** e podem distribuí-las aos alunos mediante justificativa aberta obrigatória. Os alunos recebem notificações por e-mail, consultam seu extrato e trocam suas moedas por vantagens (descontos e produtos) cadastradas por empresas parceiras, gerando um cupom com código único enviado por e-mail tanto ao aluno quanto à empresa parceira para conferência.
@@ -20,6 +47,7 @@ O projeto foi desenvolvido em **Java 21 e Spring Boot 4.1.2**, com interface em 
 
 ## 🧭 Sumário
 
+- [Acesse o sistema online](#-acesse-o-sistema-online)
 - [Objetivos](#-objetivos)
 - [Perfis de acesso](#-perfis-de-acesso)
 - [Funcionalidades](#-funcionalidades)
