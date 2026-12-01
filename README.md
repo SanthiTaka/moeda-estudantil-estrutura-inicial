@@ -197,11 +197,11 @@ O repositório já inclui todos os arquivos necessários para implantar o back-e
      - `PORT` = `8080`
      - `APP_PROFESSOR_DEMO_ENABLED` = `true`
      - `APP_PROFESSOR_DEMO_SENHA` = `MinhaSenha123!`
-3. Após o deploy, o Render disponibilizará uma URL como `https://moeda-estudantil-api.onrender.com`.
+3. Após o deploy, o Render disponibilizará uma URL como `https://moeda-estudantil-api-santhi.onrender.com`.
 
 ### 2. Implantando o Front-end na Vercel
 
-1. No arquivo [`vercel.json`](vercel.json), confirme se a URL em `destination` (`https://moeda-estudantil-api.onrender.com/api/:path*`) corresponde à URL gerada para o seu serviço no Render.
+1. No arquivo [`vercel.json`](vercel.json), confirme se a URL em `destination` (`https://moeda-estudantil-api-santhi.onrender.com/api/:path*`) corresponde à URL gerada para o seu serviço no Render.
 2. Importe o repositório na [Vercel](https://vercel.com) com **Framework Preset: Other** e clique em **Deploy**.
 3. A Vercel servirá a interface gráfica globalmente via CDN e encaminhará todas as requisições `/api/*` ao back-end no Render.
 
