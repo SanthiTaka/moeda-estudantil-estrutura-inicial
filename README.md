@@ -192,6 +192,11 @@ O grupo implementou duas das funcionalidades propostas, cada uma com um padrão 
 
 ![Diagrama de Estados do Resgate](moeda-estudantil-starter/Diagramas/Lab05%20-%20Diagrama%20de%20Estados%20-%20Resgate.png)
 
+**Apresentação final** (pasta [`docs/Apresentacao/`](docs/Apresentacao/)):
+
+- **Slides (PDF):** [`Apresentacao - Sistema de Moeda Estudantil.pdf`](docs/Apresentacao/Apresentacao%20-%20Sistema%20de%20Moeda%20Estudantil.pdf)
+- **Vídeo de demonstração (3 min 33 s, sem áudio):** [`Moeda-Estudantil-Demonstracao.mp4`](docs/Apresentacao/Moeda-Estudantil-Demonstracao.mp4) — administrador altera as configurações (Singleton), empresa cadastra vantagem, professor envia moedas, aluno resgata e cancela com estorno, empresa confirma o cupom (State).
+
 ## 📊 Diagramas UML (Release 01 e Release 02)
 
 Todos os diagramas (imagens `.png` e fontes `.puml`) estão atualizados e alinhados com o código-fonte em [`moeda-estudantil-starter/Diagramas/`](moeda-estudantil-starter/Diagramas/):
