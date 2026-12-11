@@ -1,6 +1,7 @@
 
 package br.edu.pucminas.moedaestudantil.model.service;
 
+import br.edu.pucminas.moedaestudantil.model.configuracao.ConfiguracaoSistema;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -82,6 +83,16 @@ public class MoedaService {
         if (quantidade <= 0 || motivo.isBlank()) {
             throw new IllegalArgumentException(
                 "Informe quantidade e motivo validos."
+            );
+        }
+
+        // Regra de utilizacao das moedas lida do Singleton (Release 03).
+        int limite = ConfiguracaoSistema.getInstancia()
+            .getLimiteEnvioPorTransacao();
+
+        if (quantidade > limite) {
+            throw new IllegalArgumentException(
+                "O limite por envio e de " + limite + " moedas."
             );
         }
 

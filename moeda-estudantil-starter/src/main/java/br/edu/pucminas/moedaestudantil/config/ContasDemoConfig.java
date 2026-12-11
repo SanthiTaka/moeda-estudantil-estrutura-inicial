@@ -8,16 +8,19 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import br.edu.pucminas.moedaestudantil.dto.request.AlunoRequest;
 import br.edu.pucminas.moedaestudantil.dto.request.EmpresaParceiraRequest;
+import br.edu.pucminas.moedaestudantil.model.entity.Administrador;
+import br.edu.pucminas.moedaestudantil.model.repository.AdministradorRepository;
 import br.edu.pucminas.moedaestudantil.model.repository.InstituicaoRepository;
 import br.edu.pucminas.moedaestudantil.model.repository.UsuarioRepository;
 import br.edu.pucminas.moedaestudantil.model.service.AlunoService;
 import br.edu.pucminas.moedaestudantil.model.service.EmpresaParceiraService;
 
 /**
- * Cadastra um aluno e uma empresa parceira de demonstracao na inicializacao,
+ * Cadastra um aluno, uma empresa parceira e um administrador de demonstracao na inicializacao,
  * para que avaliadores possam testar todos os perfis sem precisar se cadastrar.
  * Usa a mesma chave do professor demo (APP_PROFESSOR_DEMO_ENABLED).
  */
@@ -37,8 +40,11 @@ public class ContasDemoConfig {
             EmpresaParceiraService empresaService,
             UsuarioRepository usuarios,
             InstituicaoRepository instituicoes,
+            AdministradorRepository administradores,
+            PasswordEncoder encoder,
             @Value("${APP_ALUNO_DEMO_SENHA:}") String senhaAluno,
-            @Value("${APP_EMPRESA_DEMO_SENHA:}") String senhaEmpresa) {
+            @Value("${APP_EMPRESA_DEMO_SENHA:}") String senhaEmpresa,
+            @Value("${APP_ADMIN_DEMO_SENHA:}") String senhaAdmin) {
 
         return args -> {
             if (usuarios.findByLoginIgnoreCase("alunodemo").isEmpty()) {
@@ -78,6 +84,20 @@ public class ContasDemoConfig {
                     log.info("Empresa de demonstracao cadastrada (login: empresademo).");
                 } catch (RuntimeException e) {
                     log.warn("Nao foi possivel cadastrar a empresa de demonstracao: {}", e.getMessage());
+                }
+            }
+
+            if (usuarios.findByLoginIgnoreCase("admindemo").isEmpty()) {
+                if (senhaAdmin == null || senhaAdmin.length() < 8) {
+                    log.warn("APP_ADMIN_DEMO_SENHA ausente ou curta: administrador demo nao criado.");
+                } else {
+                    Administrador admin = new Administrador();
+                    admin.setNome("Administrador Demonstracao");
+                    admin.setEmail("admin.demo@example.com");
+                    admin.setLogin("admindemo");
+                    admin.setSenhaHash(encoder.encode(senhaAdmin));
+                    administradores.save(admin);
+                    log.info("Administrador de demonstracao cadastrado (login: admindemo).");
                 }
             }
         };

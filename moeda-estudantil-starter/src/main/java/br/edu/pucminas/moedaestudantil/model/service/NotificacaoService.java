@@ -83,6 +83,24 @@ public class NotificacaoService {
         );
     }
 
+    /**
+     * Registra para o aluno e para a empresa uma mudanca de estado do resgate
+     * (Release 03 - confirmacao, cancelamento ou expiracao).
+     */
+    public void registrarMudancaResgate(
+            Resgate resgate,
+            TipoNotificacao tipo,
+            String mensagemAluno,
+            String mensagemEmpresa) {
+
+        registrar(resgate.getAluno(), tipo.name(), limitar(mensagemAluno));
+        registrar(resgate.getVantagem().getEmpresa(), tipo.name(), limitar(mensagemEmpresa));
+    }
+
+    private static String limitar(String mensagem) {
+        return mensagem.length() <= 250 ? mensagem : mensagem.substring(0, 250);
+    }
+
     private void registrar(
             Usuario usuario,
             String tipo,

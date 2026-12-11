@@ -129,6 +129,24 @@ public class SecurityConfig {
                     HttpMethod.POST, "/api/moedas/enviar"
                 ).hasRole("PROFESSOR")
 
+                // Release 03: configuracoes globais (Singleton)
+                .requestMatchers(
+                    HttpMethod.GET, "/api/configuracoes"
+                ).authenticated()
+
+                .requestMatchers(
+                    HttpMethod.PUT, "/api/configuracoes"
+                ).hasRole("ADMIN")
+
+                // Release 03: ciclo de vida do resgate (State)
+                .requestMatchers(
+                    HttpMethod.POST, "/api/resgates/*/confirmar"
+                ).hasRole("EMPRESA")
+
+                .requestMatchers(
+                    HttpMethod.POST, "/api/resgates/*/cancelar"
+                ).hasAnyRole("ALUNO", "EMPRESA")
+
                 .anyRequest().denyAll()
             )
 

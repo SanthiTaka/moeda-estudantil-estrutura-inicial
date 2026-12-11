@@ -68,6 +68,10 @@ public class AutenticacaoService
             return "EMPRESA";
         }
 
+        if (usuario instanceof Administrador) {
+            return "ADMIN";
+        }
+
         throw new IllegalStateException(
             "Perfil de usuario desconhecido."
         );

@@ -1,0 +1,58 @@
+name: Testes automatizados
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: moeda-estudantil-starter
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Compilar e executar testes
+        run: |
+          set -o pipefail
+          mvn -B clean test 2>&1 | tee build.log
+
+      - name: Resumo dos testes
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          total = falhas = erros = ignorados = 0
+          linhas = []
+          for arquivo in sorted(glob.glob("target/surefire-reports/TEST-*.xml")):
+              raiz = ET.parse(arquivo).getroot()
+              t, f, e, s = (int(raiz.get(k, 0)) for k in ("tests", "failures", "errors", "skipped"))
+              total += t; falhas += f; erros += e; ignorados += s
+              for caso in raiz.iter("testcase"):
+                  for tipo in ("failure", "error"):
+                      no = caso.find(tipo)
+                      if no is not None:
+                          msg = (no.get("message") or "").replace("\n", " ")[:300]
+                          linhas.append(f"- **{caso.get('classname')}.{caso.get('name')}** ({tipo}): {msg}")
+          print("## Resultado dos testes")
+          print(f"Total: {total} | Falhas: {falhas} | Erros: {erros} | Ignorados: {ignorados}")
+          if linhas:
+              print("\n### Testes com problema")
+              print("\n".join(linhas))
+          try:
+              erros_build = [l.rstrip() for l in open("build.log", encoding="utf-8", errors="replace") if "[ERROR]" in l]
+          except FileNotFoundError:
+              erros_build = []
+          if erros_build:
+              print("\n### Erros do Maven")
+              print("```")
+              print("\n".join(erros_build[:60]))
+              print("```")
+          PY

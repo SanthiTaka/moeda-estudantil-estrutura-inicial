@@ -53,6 +53,14 @@ public class GlobalExceptionHandler {
                 .body(Map.of("mensagem", e.getMessage()));
     }
 
+    @ExceptionHandler(TransicaoResgateInvalidaException.class)
+    public ResponseEntity<Map<String, String>> transicaoInvalida(
+            TransicaoResgateInvalidaException e) {
+
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("mensagem", e.getMessage()));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> argumento(
             IllegalArgumentException e) {

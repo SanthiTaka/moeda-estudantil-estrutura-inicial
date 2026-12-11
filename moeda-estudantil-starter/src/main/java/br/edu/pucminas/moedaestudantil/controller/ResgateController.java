@@ -3,6 +3,7 @@ package br.edu.pucminas.moedaestudantil.controller;
 import java.net.URI;
 import java.util.List;
 
+import br.edu.pucminas.moedaestudantil.dto.request.CancelarResgateRequest;
 import br.edu.pucminas.moedaestudantil.dto.request.ResgateRequest;
 import br.edu.pucminas.moedaestudantil.dto.response.ResgateResponse;
 import br.edu.pucminas.moedaestudantil.model.service.ResgateService;
@@ -55,6 +56,29 @@ public class ResgateController {
 
         return service.resgatesDaEmpresa(
             authentication.getName()
+        );
+    }
+
+    /** Release 03: empresa confirma a utilizacao do cupom. */
+    @PostMapping("/{id}/confirmar")
+    public ResgateResponse confirmar(
+            Authentication authentication,
+            @PathVariable Long id) {
+
+        return service.confirmar(authentication.getName(), id);
+    }
+
+    /** Release 03: aluno ou empresa cancelam o resgate (com estorno). */
+    @PostMapping("/{id}/cancelar")
+    public ResgateResponse cancelar(
+            Authentication authentication,
+            @PathVariable Long id,
+            @Valid @RequestBody(required = false) CancelarResgateRequest dados) {
+
+        return service.cancelar(
+            authentication.getName(),
+            id,
+            dados == null ? null : dados.motivo()
         );
     }
 }

@@ -11,6 +11,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 
+import com.jayway.jsonpath.JsonPath;
+
+import br.edu.pucminas.moedaestudantil.model.configuracao.ConfiguracaoTestSupport;
+import br.edu.pucminas.moedaestudantil.model.enums.StatusResgate;
+
+import java.time.LocalDateTime;
+
+import org.junit.jupiter.api.AfterEach;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -18,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -41,13 +50,21 @@ class ResgateIntegracaoTest {
     @Autowired private ResgateRepository resgates;
     @Autowired private TransacaoRepository transacoes;
     @Autowired private NotificacaoRepository notificacoes;
+    @Autowired private ResgateService resgateService;
 
     private Aluno aluno;
     private Conta conta;
     private Vantagem vantagem;
 
+    @AfterEach
+    void restaurarConfiguracao() {
+        ConfiguracaoTestSupport.restaurar();
+    }
+
     @BeforeEach
     void preparar() {
+
+        ConfiguracaoTestSupport.restaurar();
 
         Instituicao instituicao = new Instituicao();
         instituicao.setNome("Instituicao Resgates");
@@ -112,7 +129,11 @@ class ResgateIntegracaoTest {
         )
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.codigoCupom").isNotEmpty())
-        .andExpect(jsonPath("$.custoMoedas").value(100));
+        .andExpect(jsonPath("$.custoMoedas").value(100))
+        .andExpect(jsonPath("$.status").value("AGUARDANDO_UTILIZACAO"))
+        .andExpect(jsonPath("$.dataExpiracao").isNotEmpty())
+        .andExpect(jsonPath("$.podeConfirmar").value(true))
+        .andExpect(jsonPath("$.podeCancelar").value(true));
 
         Conta atualizada = contas.findById(
             conta.getId()
@@ -226,5 +247,189 @@ class ResgateIntegracaoTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].codigoCupom")
             .value("MDE-CUPOMCONFERENCIA123"));
+    }
+
+    // ============================================================
+    // Release 03 - ciclo de vida do resgate (padrao State)
+    // ============================================================
+
+    private long resgatarComoAluno() throws Exception {
+        String json = mvc.perform(
+            post("/api/resgates")
+                .with(user("alunoresgate").roles("ALUNO"))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requisicao())
+        )
+        .andExpect(status().isCreated())
+        .andReturn().getResponse().getContentAsString();
+
+        return ((Number) JsonPath.read(json, "$.id")).longValue();
+    }
+
+    private EmpresaParceira outraEmpresa() {
+        EmpresaParceira outra = new EmpresaParceira();
+        outra.setNome("Outra Empresa");
+        outra.setEmail("outra@example.com");
+        outra.setLogin("outraempresa");
+        outra.setSenhaHash("hash-teste");
+        outra.setCnpj("11444777000161");
+        return empresas.saveAndFlush(outra);
+    }
+
+    private Resgate resgateVencido() {
+        Resgate resgate = new Resgate();
+        resgate.setAluno(aluno);
+        resgate.setVantagem(vantagem);
+        resgate.setCustoMoedas(100);
+        resgate.setCodigoCupom("MDE-CUPOMVENCIDO");
+        resgate.setData(LocalDateTime.now().minusDays(40));
+        resgate.setDataExpiracao(LocalDateTime.now().minusDays(10));
+        resgate.setStatus(StatusResgate.AGUARDANDO_UTILIZACAO);
+        return resgates.saveAndFlush(resgate);
+    }
+
+    @Test
+    void empresaConfirmaUtilizacaoEDepoisNaoPodeCancelar() throws Exception {
+        long id = resgatarComoAluno();
+
+        mvc.perform(
+            post("/api/resgates/" + id + "/confirmar")
+                .with(user("cafeteriateste").roles("EMPRESA"))
+                .with(csrf())
+        )
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("CONFIRMADO"))
+        .andExpect(jsonPath("$.podeCancelar").value(false));
+
+        mvc.perform(
+            post("/api/resgates/" + id + "/cancelar")
+                .with(user("alunoresgate").roles("ALUNO"))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"motivo\": \"Tentativa\"}")
+        )
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.mensagem")
+            .value("Um resgate confirmado nao pode ser cancelado."));
+
+        assertEquals(50, contas.findById(conta.getId()).orElseThrow().getSaldo());
+        assertEquals(StatusResgate.CONFIRMADO,
+            resgates.findById(id).orElseThrow().getStatus());
+    }
+
+    @Test
+    void alunoCancelaEMoedasSaoEstornadas() throws Exception {
+        long id = resgatarComoAluno();
+
+        mvc.perform(
+            post("/api/resgates/" + id + "/cancelar")
+                .with(user("alunoresgate").roles("ALUNO"))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"motivo\": \"Mudei de ideia\"}")
+        )
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("CANCELADO"))
+        .andExpect(jsonPath("$.moedasEstornadas").value(100))
+        .andExpect(jsonPath("$.motivoCancelamento").value("Mudei de ideia"));
+
+        assertEquals(150, contas.findById(conta.getId()).orElseThrow().getSaldo());
+
+        var movimentacoes = transacoes.findByConta_IdOrderByDataDescIdDesc(conta.getId());
+        assertEquals(2, movimentacoes.size());
+        assertTrue(movimentacoes.stream().anyMatch(t ->
+            t.getTipo().equals("ESTORNO_RESGATE") && t.getValor() == 100));
+
+        // Confirmar depois de cancelado e proibido
+        mvc.perform(
+            post("/api/resgates/" + id + "/confirmar")
+                .with(user("cafeteriateste").roles("EMPRESA"))
+                .with(csrf())
+        )
+        .andExpect(status().isConflict());
+    }
+
+    @Test
+    void estornoRespeitaOPercentualConfigurado() throws Exception {
+        ConfiguracaoTestSupport.definir(
+            new br.edu.pucminas.moedaestudantil.model.configuracao.ParametrosSistema(
+                1000, 30, 10000, 1000, 50));
+
+        long id = resgatarComoAluno();
+
+        mvc.perform(
+            post("/api/resgates/" + id + "/cancelar")
+                .with(user("alunoresgate").roles("ALUNO"))
+                .with(csrf())
+        )
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.moedasEstornadas").value(50));
+
+        assertEquals(100, contas.findById(conta.getId()).orElseThrow().getSaldo());
+    }
+
+    @Test
+    void outraEmpresaNaoPodeConfirmarNemCancelar() throws Exception {
+        outraEmpresa();
+        long id = resgatarComoAluno();
+
+        mvc.perform(
+            post("/api/resgates/" + id + "/confirmar")
+                .with(user("outraempresa").roles("EMPRESA"))
+                .with(csrf())
+        )
+        .andExpect(status().isForbidden());
+
+        mvc.perform(
+            post("/api/resgates/" + id + "/cancelar")
+                .with(user("outraempresa").roles("EMPRESA"))
+                .with(csrf())
+        )
+        .andExpect(status().isForbidden());
+
+        assertEquals(StatusResgate.AGUARDANDO_UTILIZACAO,
+            resgates.findById(id).orElseThrow().getStatus());
+    }
+
+    @Test
+    void alunoNaoPodeConfirmarUtilizacao() throws Exception {
+        long id = resgatarComoAluno();
+
+        mvc.perform(
+            post("/api/resgates/" + id + "/confirmar")
+                .with(user("alunoresgate").roles("ALUNO"))
+                .with(csrf())
+        )
+        .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void confirmarCupomVencidoRegistraExpiracao() throws Exception {
+        Resgate vencido = resgateVencido();
+
+        mvc.perform(
+            post("/api/resgates/" + vencido.getId() + "/confirmar")
+                .with(user("cafeteriateste").roles("EMPRESA"))
+                .with(csrf())
+        )
+        .andExpect(status().isConflict());
+
+        assertEquals(StatusResgate.EXPIRADO,
+            resgates.findById(vencido.getId()).orElseThrow().getStatus());
+    }
+
+    @Test
+    void agendadorExpiraCuponsVencidos() {
+        Resgate vencido = resgateVencido();
+
+        assertEquals(1, resgateService.expirarVencidos());
+
+        Resgate atualizado = resgates.findById(vencido.getId()).orElseThrow();
+        assertEquals(StatusResgate.EXPIRADO, atualizado.getStatus());
+        assertNotNull(atualizado.getDataFinalizacao());
+
+        // Expirado nao gera estorno
+        assertEquals(150, contas.findById(conta.getId()).orElseThrow().getSaldo());
     }
 }

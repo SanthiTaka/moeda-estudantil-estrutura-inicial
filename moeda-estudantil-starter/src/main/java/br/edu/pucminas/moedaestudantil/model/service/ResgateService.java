@@ -1,27 +1,35 @@
 package br.edu.pucminas.moedaestudantil.model.service;
 
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.List;
-import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
 import br.edu.pucminas.moedaestudantil.dto.request.ResgateRequest;
 import br.edu.pucminas.moedaestudantil.dto.response.ResgateResponse;
+import br.edu.pucminas.moedaestudantil.exception.TransicaoResgateInvalidaException;
 import br.edu.pucminas.moedaestudantil.model.entity.*;
+import br.edu.pucminas.moedaestudantil.model.enums.StatusResgate;
 import br.edu.pucminas.moedaestudantil.model.enums.TipoTransacao;
 import br.edu.pucminas.moedaestudantil.model.repository.*;
+import br.edu.pucminas.moedaestudantil.model.state.AcoesResgate;
+import br.edu.pucminas.moedaestudantil.model.state.EstadoResgate;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Controlador dos casos de uso de resgate (GRASP Controller). As regras de
+ * transicao ficam nos estados (padrao State); este servico apenas localiza o
+ * resgate, verifica quem pode agir sobre ele e dispara a operacao.
+ */
 @Service
 public class ResgateService {
 
-    private static final ZoneId ZONA =
-        ZoneId.of("America/Sao_Paulo");
+    private static final Logger log = LoggerFactory.getLogger(ResgateService.class);
 
     private final UsuarioRepository usuarios;
     private final VantagemRepository vantagens;
@@ -29,7 +37,7 @@ public class ResgateService {
     private final ContaRepository contas;
     private final TransacaoRepository transacoes;
     private final ContaService contaService;
-    private final NotificacaoService notificacoes;
+    private final AcoesResgate acoes;
 
     public ResgateService(
             UsuarioRepository usuarios,
@@ -38,7 +46,7 @@ public class ResgateService {
             ContaRepository contas,
             TransacaoRepository transacoes,
             ContaService contaService,
-            NotificacaoService notificacoes) {
+            AcoesResgate acoes) {
 
         this.usuarios = usuarios;
         this.vantagens = vantagens;
@@ -46,9 +54,10 @@ public class ResgateService {
         this.contas = contas;
         this.transacoes = transacoes;
         this.contaService = contaService;
-        this.notificacoes = notificacoes;
+        this.acoes = acoes;
     }
 
+    /** Aluno solicita a vantagem: debita as moedas e emite o cupom. */
     @Transactional
     public ResgateResponse resgatar(
             String login,
@@ -95,21 +104,16 @@ public class ResgateService {
             bloqueada.getSaldo() - custo
         );
 
-        LocalDateTime agora = LocalDateTime.now(ZONA);
+        LocalDateTime agora = acoes.agora();
 
-        // Gera um cupom aleatorio e unico
-        String codigoCupom = "MDE-" +
-            UUID.randomUUID().toString()
-                .replace("-", "")
-                .toUpperCase(Locale.ROOT);
-
-        // Registra o resgate
+        // 1) Estado inicial: SOLICITADO
         Resgate resgate = new Resgate();
 
         resgate.setAluno(aluno);
         resgate.setVantagem(vantagem);
-        resgate.setCodigoCupom(codigoCupom);
+        resgate.setCustoMoedas(custo);
         resgate.setData(agora);
+        resgate.setStatus(StatusResgate.SOLICITADO);
 
         resgate = resgates.saveAndFlush(resgate);
 
@@ -129,12 +133,84 @@ public class ResgateService {
 
         transacoes.save(transacao);
 
-        // Notificacoes do aluno e da empresa
-        notificacoes.registrarResgate(
-            aluno, vantagem, resgate, custo
-        );
+        // 2) SOLICITADO -> AGUARDANDO_UTILIZACAO: o estado gera o codigo,
+        //    define a validade (Singleton) e envia o cupom.
+        resgate.emitirCupom(acoes);
+
+        return converter(resgates.saveAndFlush(resgate));
+    }
+
+    /**
+     * Empresa confirma a utilizacao do cupom. Se o prazo ja terminou, o estado
+     * registra a expiracao e recusa a confirmacao (a expiracao e mantida).
+     */
+    @Transactional(noRollbackFor = TransicaoResgateInvalidaException.class)
+    public ResgateResponse confirmar(String loginEmpresa, Long resgateId) {
+
+        EmpresaParceira empresa = localizarEmpresa(loginEmpresa);
+        Resgate resgate = localizarResgate(resgateId);
+
+        if (!resgate.getVantagem().getEmpresa().getId().equals(empresa.getId())) {
+            throw new AccessDeniedException(
+                "Este cupom pertence a outra empresa."
+            );
+        }
+
+        try {
+            resgate.confirmarUtilizacao(acoes);
+        } finally {
+            resgates.saveAndFlush(resgate);
+        }
 
         return converter(resgate);
+    }
+
+    /** Aluno (dono) ou empresa (dona da vantagem) cancelam o resgate. */
+    @Transactional(noRollbackFor = TransicaoResgateInvalidaException.class)
+    public ResgateResponse cancelar(String login, Long resgateId, String motivo) {
+
+        Usuario usuario = localizarUsuario(login);
+        Resgate resgate = localizarResgate(resgateId);
+
+        boolean alunoDono = usuario instanceof Aluno &&
+            resgate.getAluno().getId().equals(usuario.getId());
+
+        boolean empresaDona = usuario instanceof EmpresaParceira &&
+            resgate.getVantagem().getEmpresa().getId().equals(usuario.getId());
+
+        if (!alunoDono && !empresaDona) {
+            throw new AccessDeniedException(
+                "Voce nao pode cancelar este resgate."
+            );
+        }
+
+        try {
+            resgate.cancelar(motivo, acoes);
+        } finally {
+            resgates.saveAndFlush(resgate);
+        }
+
+        return converter(resgate);
+    }
+
+    /** Expira os cupons vencidos (executado pelo agendador). */
+    @Transactional
+    public int expirarVencidos() {
+
+        List<Resgate> vencidos = resgates.findByStatusAndDataExpiracaoBefore(
+            StatusResgate.AGUARDANDO_UTILIZACAO,
+            acoes.agora()
+        );
+
+        for (Resgate resgate : vencidos) {
+            resgate.expirar(acoes);
+        }
+
+        if (!vencidos.isEmpty()) {
+            log.info("{} cupom(ns) expirado(s).", vencidos.size());
+        }
+
+        return vencidos.size();
     }
 
     @Transactional(readOnly = true)
@@ -165,15 +241,26 @@ public class ResgateService {
             .toList();
     }
 
-    private Aluno localizarAluno(String login) {
+    private Resgate localizarResgate(Long id) {
+        return resgates.findById(id)
+            .orElseThrow(() ->
+                new NoSuchElementException("Resgate nao encontrado.")
+            );
+    }
 
-        Usuario usuario = usuarios
+    private Usuario localizarUsuario(String login) {
+        return usuarios
             .findByLoginIgnoreCase(login)
             .orElseThrow(() ->
                 new NoSuchElementException(
                     "Usuario nao encontrado."
                 )
             );
+    }
+
+    private Aluno localizarAluno(String login) {
+
+        Usuario usuario = localizarUsuario(login);
 
         if (!(usuario instanceof Aluno aluno)) {
             throw new AccessDeniedException(
@@ -186,13 +273,7 @@ public class ResgateService {
 
     private EmpresaParceira localizarEmpresa(String login) {
 
-        Usuario usuario = usuarios
-            .findByLoginIgnoreCase(login)
-            .orElseThrow(() ->
-                new NoSuchElementException(
-                    "Usuario nao encontrado."
-                )
-            );
+        Usuario usuario = localizarUsuario(login);
 
         if (!(usuario instanceof EmpresaParceira empresa)) {
             throw new AccessDeniedException(
@@ -206,15 +287,25 @@ public class ResgateService {
     private ResgateResponse converter(Resgate resgate) {
 
         Vantagem vantagem = resgate.getVantagem();
+        EstadoResgate estado = resgate.getEstado();
 
         return new ResgateResponse(
             resgate.getId(),
             vantagem.getId(),
             vantagem.getDescricao(),
             vantagem.getEmpresa().getNome(),
-            vantagem.getCustoMoedas(),
+            resgate.getCustoMoedasPago(),
             resgate.getCodigoCupom(),
-            resgate.getData()
+            resgate.getData(),
+            resgate.getAluno().getNome(),
+            estado.status().name(),
+            estado.status().getDescricao(),
+            resgate.getDataExpiracao(),
+            resgate.getDataFinalizacao(),
+            resgate.getMotivoCancelamento(),
+            resgate.getMoedasEstornadas(),
+            estado.permiteConfirmacao(),
+            estado.permiteCancelamento()
         );
     }
 }

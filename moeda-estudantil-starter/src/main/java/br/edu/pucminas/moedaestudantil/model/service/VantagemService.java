@@ -1,6 +1,7 @@
 
 package br.edu.pucminas.moedaestudantil.model.service;
 
+import br.edu.pucminas.moedaestudantil.model.configuracao.ConfiguracaoSistema;
 import java.util.List;
 import java.util.NoSuchElementException;
 
@@ -160,6 +161,17 @@ public class VantagemService {
     private void preencher(
             Vantagem vantagem,
             VantagemRequest dados) {
+
+        // Limite geral de beneficios lido do Singleton (Release 03).
+        int custoMaximo = ConfiguracaoSistema.getInstancia()
+            .getCustoMaximoVantagem();
+
+        if (dados.custoMoedas() > custoMaximo) {
+            throw new IllegalArgumentException(
+                "O custo maximo permitido para uma vantagem e de " +
+                custoMaximo + " moedas."
+            );
+        }
 
         vantagem.setDescricao(dados.descricao().trim());
         vantagem.setFoto(dados.foto().trim());

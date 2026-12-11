@@ -4,6 +4,7 @@ package br.edu.pucminas.moedaestudantil.model.service;
 import java.time.*;
 import java.util.NoSuchElementException;
 
+import br.edu.pucminas.moedaestudantil.model.configuracao.ConfiguracaoSistema;
 import br.edu.pucminas.moedaestudantil.model.entity.*;
 import br.edu.pucminas.moedaestudantil.model.enums.TipoTransacao;
 import br.edu.pucminas.moedaestudantil.model.repository.*;
@@ -13,8 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CreditoSemestralService {
-
-    private static final int COTA = 1000;
 
     private static final ZoneId ZONA =
         ZoneId.of("America/Sao_Paulo");
@@ -64,11 +63,15 @@ public class CreditoSemestralService {
             return false;
         }
 
+        // Cota lida do Singleton de configuracoes (Release 03).
+        int cota = ConfiguracaoSistema.getInstancia()
+            .getMoedasPorSemestre();
+
         int novoSaldo;
 
         try {
             novoSaldo = Math.addExact(
-                bloqueada.getSaldo(), COTA
+                bloqueada.getSaldo(), cota
             );
         } catch (ArithmeticException e) {
             throw new IllegalStateException(
@@ -80,7 +83,7 @@ public class CreditoSemestralService {
 
         Transacao transacao = new Transacao();
         transacao.setConta(bloqueada);
-        transacao.setValor(COTA);
+        transacao.setValor(cota);
         transacao.setTipo(
             TipoTransacao.CREDITO_SEMESTRAL.name()
         );
