@@ -195,6 +195,7 @@ O grupo implementou duas das funcionalidades propostas, cada uma com um padrão 
 **Apresentação final** (pasta [`docs/Apresentacao/`](docs/Apresentacao/)):
 
 - **Slides (PDF):** [`Apresentacao - Sistema de Moeda Estudantil.pdf`](docs/Apresentacao/Apresentacao%20-%20Sistema%20de%20Moeda%20Estudantil.pdf)
+- **Guia prático da demonstração ao vivo (PDF):** [`Guia pratico - Demonstracao ao vivo.pdf`](docs/Apresentacao/Guia%20pratico%20-%20Demonstracao%20ao%20vivo.pdf) — contas de teste, roteiro passo a passo (o que clicar, o que deve aparecer) e plano B.
 - **Vídeo de demonstração (3 min 33 s, sem áudio):** [`Moeda-Estudantil-Demonstracao.mp4`](docs/Apresentacao/Moeda-Estudantil-Demonstracao.mp4) — administrador altera as configurações (Singleton), empresa cadastra vantagem, professor envia moedas, aluno resgata e cancela com estorno, empresa confirma o cupom (State).
 
 ## 📊 Diagramas UML (Release 01 e Release 02)
