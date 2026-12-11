@@ -3,6 +3,7 @@ package br.edu.pucminas.moedaestudantil.model.service;
 
 import br.edu.pucminas.moedaestudantil.model.configuracao.ConfiguracaoSistema;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.*;
 
 import br.edu.pucminas.moedaestudantil.dto.request.EnviarMoedasRequest;
@@ -145,7 +146,8 @@ public class MoedaService {
         contaAluno.setSaldo(novoSaldoAluno);
 
         String operacaoId = UUID.randomUUID().toString();
-        LocalDateTime agora = LocalDateTime.now();
+        // Mesmo fuso das demais transacoes (servidor em nuvem roda em UTC).
+        LocalDateTime agora = LocalDateTime.now(ZoneId.of("America/Sao_Paulo"));
 
         registrar(
             contaProfessor, -quantidade,

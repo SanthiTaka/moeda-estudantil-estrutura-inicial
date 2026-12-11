@@ -942,6 +942,14 @@ $("form-configuracoes").addEventListener(
 // MEUS RESGATES E CUPONS
 // =====================================
 
+const rotulosStatus = {
+    SOLICITADO: "Solicitado",
+    AGUARDANDO_UTILIZACAO: "Aguardando utilização",
+    CONFIRMADO: "Confirmado",
+    CANCELADO: "Cancelado",
+    EXPIRADO: "Expirado"
+};
+
 const formatarData = valor =>
     valor ? new Date(valor).toLocaleString("pt-BR") : "-";
 
@@ -1072,7 +1080,8 @@ async function carregarMeusResgates() {
 
         const status = document.createElement("span");
         status.className = `status-resgate status-${resgate.status}`;
-        status.textContent = resgate.statusDescricao;
+        status.textContent =
+            rotulosStatus[resgate.status] || resgate.statusDescricao;
 
         card.append(status, titulo, empresa);
 
