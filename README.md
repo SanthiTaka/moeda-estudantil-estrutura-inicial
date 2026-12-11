@@ -2,7 +2,7 @@
 
 **Projeto acadêmico de Engenharia de Software — PUC Minas**  
 **Disciplina:** Laboratório de Desenvolvimento de Software / Projeto de Software  
-**Entregas contempladas:** Release 01 (`Lab03S01` a `Lab03S03`) e Release 02 (`Lab04S01` e `Lab04S02`)
+**Entregas contempladas:** Release 01 (`Lab03S01` a `Lab03S03`), Release 02 (`Lab04S01` e `Lab04S02`) e Release 03 (`Lab05S01`)
 
 ## Integrantes / Equipe
 
@@ -22,6 +22,7 @@
 
 | Perfil | Login | Senha |
 | --- | --- | --- |
+| Administrador | `admindemo` | `AdminDemo123!` |
 | Professor | `professordemo` | `MinhaSenha123!` |
 | Aluno | `alunodemo` | `AlunoDemo123!` |
 | Empresa parceira | `empresademo` | `EmpresaDemo123!` |
@@ -54,6 +55,7 @@ O projeto foi desenvolvido em **Java 21 e Spring Boot 4.1.2**, com interface em 
 - [Tecnologias](#-tecnologias)
 - [Arquitetura MVC](#-arquitetura-mvc)
 - [Modelo de dados e persistência](#-modelo-de-dados-e-persistência)
+- [Release 03 — Padrões de Projeto (Lab05S01)](#-release-03--padrões-de-projeto-lab05s01)
 - [Diagramas UML (Release 01 e Release 02)](#-diagramas-uml-release-01-e-release-02)
 - [Como executar localmente](#-como-executar-localmente)
 - [Implantação na Nuvem (Vercel e Render — Lab04S02)](#-implantação-na-nuvem-vercel-e-render--lab04s02)
@@ -171,6 +173,25 @@ flowchart TD
 | `Resgate` | `resgates` | Cupom emitido ao aluno: `id`, `aluno`, `vantagem`, `codigoCupom`, `data`. |
 | `Notificacao` | `notificacoes` | Registro de notificação enviada ao usuário: `id`, `usuario`, `mensagem`, `tipo`. |
 
+## 🧩 Release 03 — Padrões de Projeto (Lab05S01)
+
+O grupo implementou duas das funcionalidades propostas, cada uma com um padrão GoF e os princípios GRASP que orientaram as responsabilidades. A documentação completa (problema, responsabilidades, justificativas e integração com a arquitetura) está em **[`docs/Lab05S01 - Padroes de Projeto.md`](docs/Lab05S01%20-%20Padroes%20de%20Projeto.md)**.
+
+| Funcionalidade | Padrão GoF | O que mudou no sistema |
+| --- | --- | --- |
+| **2.1 Gerenciamento centralizado das configurações** | **Singleton** (`ConfiguracaoSistema`) | Cota semestral, validade do cupom, custo máximo de vantagem, limite por envio e percentual de estorno passam a ser lidos de uma instância única. Novo perfil **ADMIN** (`admindemo`) altera os valores pela tela *Configurações do sistema*. |
+| **2.3 Controle do ciclo de vida dos resgates** | **State** (`EstadoResgate` + 5 estados) | O resgate passa por **Solicitado → Aguardando utilização → Confirmado / Cancelado / Expirado**. A empresa confirma o uso, aluno ou empresa cancelam com estorno, e o cupom expira automaticamente. Transições inválidas retornam HTTP 409. |
+
+**Diagramas do Lab05S01** (pasta [`moeda-estudantil-starter/Diagramas/`](moeda-estudantil-starter/Diagramas/)):
+
+1. **Diagrama de Estados — Resgate (State):** [`.png`](moeda-estudantil-starter/Diagramas/Lab05%20-%20Diagrama%20de%20Estados%20-%20Resgate.png) | [`.puml`](moeda-estudantil-starter/Diagramas/Lab05%20-%20Diagrama%20de%20Estados%20-%20Resgate.puml)
+2. **Diagrama de Estados — Configuração (Singleton):** [`.png`](moeda-estudantil-starter/Diagramas/Lab05%20-%20Diagrama%20de%20Estados%20-%20Configuracao.png) | [`.puml`](moeda-estudantil-starter/Diagramas/Lab05%20-%20Diagrama%20de%20Estados%20-%20Configuracao.puml)
+3. **Diagrama de Visão Geral — Ciclo de vida do resgate:** [`.png`](moeda-estudantil-starter/Diagramas/Lab05%20-%20Diagrama%20de%20Visao%20Geral%20-%20Resgate.png) | [`.puml`](moeda-estudantil-starter/Diagramas/Lab05%20-%20Diagrama%20de%20Visao%20Geral%20-%20Resgate.puml)
+4. **Diagrama de Visão Geral — Configurações:** [`.png`](moeda-estudantil-starter/Diagramas/Lab05%20-%20Diagrama%20de%20Visao%20Geral%20-%20Configuracoes.png) | [`.puml`](moeda-estudantil-starter/Diagramas/Lab05%20-%20Diagrama%20de%20Visao%20Geral%20-%20Configuracoes.puml)
+5. **Diagrama de Classes dos padrões (apoio):** [`.png`](moeda-estudantil-starter/Diagramas/Lab05%20-%20Diagrama%20de%20Classes%20-%20Padroes.png) | [`.puml`](moeda-estudantil-starter/Diagramas/Lab05%20-%20Diagrama%20de%20Classes%20-%20Padroes.puml)
+
+![Diagrama de Estados do Resgate](moeda-estudantil-starter/Diagramas/Lab05%20-%20Diagrama%20de%20Estados%20-%20Resgate.png)
+
 ## 📊 Diagramas UML (Release 01 e Release 02)
 
 Todos os diagramas (imagens `.png` e fontes `.puml`) estão atualizados e alinhados com o código-fonte em [`moeda-estudantil-starter/Diagramas/`](moeda-estudantil-starter/Diagramas/):
@@ -213,11 +234,14 @@ Junto com o professor, um aluno e uma empresa parceira de demonstração também
 
 | Perfil | Login | Senha |
 | --- | --- | --- |
+| Administrador | `admindemo` | `AdminDemo123!` |
 | Professor | `professordemo` | `MinhaSenha123!` |
 | Aluno | `alunodemo` | `AlunoDemo123!` |
 | Empresa parceira | `empresademo` | `EmpresaDemo123!` |
 
-As senhas podem ser alteradas pelas variáveis `APP_PROFESSOR_DEMO_SENHA`, `APP_ALUNO_DEMO_SENHA` e `APP_EMPRESA_DEMO_SENHA`.
+As senhas podem ser alteradas pelas variáveis `APP_ADMIN_DEMO_SENHA`, `APP_PROFESSOR_DEMO_SENHA`, `APP_ALUNO_DEMO_SENHA` e `APP_EMPRESA_DEMO_SENHA`.
+
+> Se você já rodou uma versão anterior localmente e a aplicação falhar ao iniciar por causa do banco, apague a pasta `moeda-estudantil-starter/data/` para o H2 recriar as tabelas da Release 03.
 
 ## ☁️ Implantação na Nuvem (Vercel e Render — Lab04S02)
 
@@ -294,6 +318,15 @@ SPRING_MAIL_PASSWORD=senha
 | `POST` | `/api/resgates` | `ALUNO`: resgata uma vantagem, desconta saldo e gera código de cupom. |
 | `GET` | `/api/resgates/me` | `ALUNO`: lista os cupons resgatados pelo aluno. |
 | `GET` | `/api/resgates/empresa` | `EMPRESA`: lista os cupons resgatados nas vantagens da empresa para conferência. |
+| `POST` | `/api/resgates/{id}/confirmar` | `EMPRESA` (dona da vantagem): confirma a utilização do cupom (Release 03 — State). |
+| `POST` | `/api/resgates/{id}/cancelar` | `ALUNO` (dono) ou `EMPRESA` (dona): cancela o resgate com estorno; motivo opcional (Release 03 — State). |
+
+### Configurações do sistema (Release 03 — Singleton)
+
+| Método | Rota | Perfil / Descrição |
+| --- | --- | --- |
+| `GET` | `/api/configuracoes` | Autenticado: consulta os parâmetros vigentes e quem os alterou por último. |
+| `PUT` | `/api/configuracoes` | `ADMIN`: atualiza cota semestral, validade do cupom, custo máximo de vantagem, limite por envio e percentual de estorno. |
 
 ## 🧪 Testes
 
@@ -348,7 +381,9 @@ moeda-estudantil-estrutura-inicial/
 
 ## 🔒 Regras de negócio e segurança
 
-- Autorização estrita por perfil (`ROLE_ALUNO`, `ROLE_PROFESSOR`, `ROLE_EMPRESA`) e verificação de titularidade na camada `Service`.
+- Autorização estrita por perfil (`ROLE_ALUNO`, `ROLE_PROFESSOR`, `ROLE_EMPRESA`, `ROLE_ADMIN`) e verificação de titularidade na camada `Service`.
+- Regras globais (cota, validade do cupom, limites e estorno) lidas de uma instância única (`ConfiguracaoSistema`), alterável somente pelo perfil `ADMIN`.
+- Ciclo de vida do resgate controlado pelo padrão State: transições não permitidas são recusadas com HTTP 409, e o estorno gera uma transação `ESTORNO_RESGATE` sem apagar o resgate original.
 - Contas bloqueadas com `PESSIMISTIC_WRITE` em ordem determinística de IDs durante transferências para evitar *deadlocks* e condições de corrida.
 - E-mails disparados exclusivamente na fase `AFTER_COMMIT`, garantindo que falhas externas de SMTP não desfaçam transações financeiras já confirmadas.
 
@@ -361,6 +396,7 @@ moeda-estudantil-estrutura-inicial/
 | **Release 01 — Lab03S03** | Versão final dos CRUDs, arquitetura MVC e apresentação da camada de persistência. |
 | **Release 02 — Lab04S01** | Diagramas de Sequência MVC, Diagrama de Visão Geral de Interação UML e implementação dos casos de uso restantes (moedas, crédito semestral, extrato, vantagens, resgates, cupons e notificações por e-mail). |
 | **Release 02 — Lab04S02** | Diagrama de Implantação UML, interface gráfica completa e configuração de implantação na nuvem (Vercel e Render). |
+| **Release 03 — Lab05S01** | Seleção das funcionalidades 2.1 (Singleton) e 2.3 (State), justificativa dos padrões GoF e GRASP, Diagramas de Estados e de Visão Geral, implementação completa e testes automatizados. |
 
 ---
 

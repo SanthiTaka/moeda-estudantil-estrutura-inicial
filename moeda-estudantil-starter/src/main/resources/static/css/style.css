@@ -320,3 +320,49 @@ footer {
 
 
 
+
+
+/* Release 03 - configuracoes e ciclo de vida do resgate */
+
+.dica {
+    color: #667085;
+    font-size: 13px;
+}
+
+#area-configuracoes input:disabled {
+    background: #f1f3f8;
+    color: #344054;
+}
+
+.status-resgate {
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: bold;
+    background: #eef3ff;
+    color: #284ed2;
+}
+
+.status-SOLICITADO { background: #fff7e6; color: #9a6700; }
+.status-AGUARDANDO_UTILIZACAO { background: #eef3ff; color: #284ed2; }
+.status-CONFIRMADO { background: #e7f6ec; color: #1a7f37; }
+.status-CANCELADO { background: #fdecec; color: #b42318; }
+.status-EXPIRADO { background: #f2f4f7; color: #475467; }
+
+.codigo-cupom.inativo {
+    text-decoration: line-through;
+    opacity: .6;
+}
+
+.cancelamento-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cancelamento-form input {
+    padding: 8px;
+    border: 1px solid #d0d5dd;
+    border-radius: 7px;
+}

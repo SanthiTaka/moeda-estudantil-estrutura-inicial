@@ -1,0 +1,38 @@
+@startuml
+title Diagrama de Estados — Instância Única de ConfiguracaoSistema\nLab05S01 · Funcionalidade 2.1 · Padrão GoF Singleton
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam state {
+    BackgroundColor #F8FAFC
+    BorderColor #1E293B
+    ArrowColor #334155
+}
+
+[*] --> Ativa : primeira chamada a getInstancia()\n/ Holder cria a única instância\n(construtor privado)
+
+state Ativa {
+    state "Valores padrão" as Padrao
+    Padrao : 1000 moedas/semestre, cupom 30 dias,
+    Padrao : vantagem até 10000, envio até 1000, estorno 100%
+    state "Valores personalizados" as Personalizada
+    Personalizada : valores definidos por um administrador
+    Personalizada : (persistidos em parametros_configuracao)
+
+    [*] --> Padrao
+    Padrao --> Personalizada : carregar() na inicialização\n[existem parâmetros persistidos válidos]
+}
+Ativa : do / atende getParametros() de todos os módulos\n(CreditoSemestral, MoedaService, VantagemService, Estados do Resgate)
+
+state "Em validação" as EmValidacao
+EmValidacao : do / Bean Validation (@Min/@Max)
+EmValidacao : do / construtor de ParametrosSistema valida as faixas
+
+Ativa --> EmValidacao : PUT /api/configuracoes\n[perfil ADMIN]
+Ativa --> Ativa : PUT /api/configuracoes\n[perfil diferente de ADMIN]\n/ HTTP 403
+EmValidacao --> Personalizada : [valores válidos]\n/ persiste e troca o snapshot imutável\nde forma atômica (AtomicReference)
+EmValidacao --> Ativa[H] : [valores inválidos]\n/ HTTP 400, mantém os valores anteriores
+
+Ativa --> [*] : encerramento da aplicação
+
+@enduml

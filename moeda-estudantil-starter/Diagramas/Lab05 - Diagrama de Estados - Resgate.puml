@@ -1,0 +1,54 @@
+@startuml
+title Diagrama de Estados — Ciclo de Vida do Resgate\nLab05S01 · Funcionalidade 2.3 · Padrão GoF State
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam state {
+    BackgroundColor #F8FAFC
+    BorderColor #1E293B
+    ArrowColor #334155
+}
+
+state verificaSaldo <<choice>>
+
+[*] --> verificaSaldo : Aluno solicita resgate\n(POST /api/resgates)
+verificaSaldo --> [*] : [saldo < custo]\n/ HTTP 400, nada é criado
+
+state Solicitado : entry / debita moedas da Conta do aluno
+state Solicitado : entry / grava Resgate e Transação RESGATE
+
+state "Aguardando utilização" as Aguardando
+Aguardando : entry / gera código único MDE-*
+Aguardando : entry / dataExpiracao = agora + validadeCupomDias\n(ConfiguracaoSistema)
+Aguardando : entry / envia cupom ao aluno e à empresa
+
+state Confirmado : entry / registra data de utilização
+state Confirmado : entry / notifica aluno e empresa
+
+state Cancelado : entry / estorna moedas (transação ESTORNO_RESGATE)
+state Cancelado : entry / registra motivo e notifica
+
+state Expirado : entry / registra expiração e notifica
+state Expirado : entry / sem estorno de moedas
+
+verificaSaldo --> Solicitado : [saldo >= custo]
+
+Solicitado --> Aguardando : emitirCupom()
+Solicitado --> Cancelado : cancelar()\n/ estorno integral do custo
+
+Aguardando --> Confirmado : confirmarUtilizacao()\n[empresa dona da vantagem\n e agora <= dataExpiracao]
+Aguardando --> Cancelado : cancelar()\n[aluno dono ou empresa dona\n e agora <= dataExpiracao]\n/ estorno = custo x percentualEstorno
+Aguardando --> Expirado : expirar()\n[agora > dataExpiracao]\n(agendador a cada 10 min ou\ntentativa de confirmar/cancelar)
+
+Confirmado --> [*]
+Cancelado --> [*]
+Expirado --> [*]
+
+note bottom of Confirmado
+  Estados finais: qualquer outra operação
+  lança TransicaoResgateInvalidaException
+  (HTTP 409). Ex.: um resgate confirmado
+  não volta para Solicitado nem é cancelado.
+end note
+
+@enduml

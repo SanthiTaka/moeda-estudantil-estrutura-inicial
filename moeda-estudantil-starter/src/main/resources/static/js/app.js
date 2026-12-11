@@ -108,15 +108,11 @@ function mostrarPainel() {
     $("resumo-perfil").textContent =
         `Login: ${sessao.login} | Perfil: ${sessao.perfil}`;
 
-    mostrar(
-        "editar-conta",
-        sessao.perfil !== "PROFESSOR"
-    );
+    const gerenciaPropriaConta =
+        ["ALUNO", "EMPRESA"].includes(sessao.perfil);
 
-    mostrar(
-        "excluir-conta",
-        sessao.perfil !== "PROFESSOR"
-    );
+    mostrar("editar-conta", gerenciaPropriaConta);
+    mostrar("excluir-conta", gerenciaPropriaConta);
 }
 
 
@@ -127,6 +123,12 @@ async function carregarPerfil() {
     sessao = await api("/api/auth/me");
 
     mostrarPainel();
+
+    try {
+        await carregarConfiguracoes();
+    } catch (erro) {
+        aviso("Erro ao carregar configurações: " + erro.message, true);
+    }
 
     await carregarCarteira();
 
@@ -858,8 +860,154 @@ $("cancelar-edicao-vantagem").addEventListener(
 
 
 // =====================================
+// CONFIGURACOES DO SISTEMA (Release 03 - Singleton)
+// =====================================
+
+let configuracaoAtual = null;
+
+const camposConfiguracao = {
+    moedasPorSemestre: "cfg-moedas-semestre",
+    validadeCupomDias: "cfg-validade-cupom",
+    custoMaximoVantagem: "cfg-custo-maximo",
+    limiteEnvioPorTransacao: "cfg-limite-envio",
+    percentualEstornoCancelamento: "cfg-estorno"
+};
+
+async function carregarConfiguracoes() {
+
+    mostrar("area-configuracoes", Boolean(sessao));
+
+    if (!sessao) return;
+
+    const admin = sessao.perfil === "ADMIN";
+
+    configuracaoAtual = await api("/api/configuracoes");
+
+    $("titulo-configuracoes").textContent = admin
+        ? "Configurações do sistema"
+        : "Regras do sistema";
+
+    $("descricao-configuracoes").textContent = admin
+        ? "Os valores abaixo são compartilhados por todos os módulos. Alterações valem imediatamente."
+        : "Valores vigentes definidos pela administração.";
+
+    for (const [campo, id] of Object.entries(camposConfiguracao)) {
+        $(id).value = configuracaoAtual[campo];
+        $(id).disabled = !admin;
+    }
+
+    mostrar("salvar-configuracoes", admin);
+
+    $("cfg-atualizacao").textContent = configuracaoAtual.atualizadoEm
+        ? `Última atualização: ${new Date(configuracaoAtual.atualizadoEm).toLocaleString("pt-BR")} por ${configuracaoAtual.atualizadoPor}`
+        : "Usando os valores padrão do sistema.";
+
+    $("regra-envio").textContent =
+        `Limite por envio: ${configuracaoAtual.limiteEnvioPorTransacao} moedas.`;
+    $("quantidade-moedas").max =
+        configuracaoAtual.limiteEnvioPorTransacao;
+
+    $("regra-custo").textContent =
+        `Máximo permitido: ${configuracaoAtual.custoMaximoVantagem} moedas.`;
+    $("vantagem-custo").max =
+        configuracaoAtual.custoMaximoVantagem;
+}
+
+$("form-configuracoes").addEventListener(
+    "submit", async evento => {
+
+        evento.preventDefault();
+
+        const dados = {};
+
+        for (const [campo, id] of Object.entries(camposConfiguracao)) {
+            dados[campo] = Number($(id).value);
+        }
+
+        try {
+            await api("/api/configuracoes", {
+                method: "PUT",
+                body: JSON.stringify(dados)
+            });
+
+            await carregarConfiguracoes();
+            aviso("Configurações atualizadas.");
+        } catch (erro) {
+            aviso(erro.message, true);
+        }
+    }
+);
+
+// =====================================
 // MEUS RESGATES E CUPONS
 // =====================================
+
+const formatarData = valor =>
+    valor ? new Date(valor).toLocaleString("pt-BR") : "-";
+
+function paragrafo(texto) {
+    const p = document.createElement("p");
+    p.textContent = texto;
+    return p;
+}
+
+async function acaoResgate(id, acao, corpo) {
+    try {
+        await api(`/api/resgates/${id}/${acao}`, {
+            method: "POST",
+            body: corpo ? JSON.stringify(corpo) : undefined
+        });
+
+        aviso(acao === "confirmar"
+            ? "Utilização do cupom confirmada."
+            : "Resgate cancelado.");
+    } catch (erro) {
+        aviso(erro.message, true);
+    }
+
+    // Recarrega mesmo em caso de erro: o cupom pode ter expirado.
+    await carregarMeusResgates();
+    await carregarCarteira();
+}
+
+function formularioCancelamento(resgate, card) {
+
+    const form = document.createElement("form");
+    form.className = "cancelamento-form hidden";
+
+    const motivo = document.createElement("input");
+    motivo.maxLength = 255;
+    motivo.placeholder = "Motivo do cancelamento (opcional)";
+
+    const confirmar = document.createElement("button");
+    confirmar.type = "submit";
+    confirmar.className = "danger";
+    confirmar.textContent = "Confirmar cancelamento";
+
+    form.append(motivo, confirmar);
+
+    form.addEventListener("submit", async evento => {
+        evento.preventDefault();
+        confirmar.disabled = true;
+        await acaoResgate(resgate.id, "cancelar", {
+            motivo: motivo.value.trim() || null
+        });
+    });
+
+    const abrir = document.createElement("button");
+    abrir.type = "button";
+    abrir.className = "secondary";
+    abrir.textContent = sessao.perfil === "EMPRESA"
+        ? "Cancelar resgate"
+        : "Cancelar meu resgate";
+
+    abrir.addEventListener("click", () => {
+        form.classList.toggle("hidden");
+        motivo.focus();
+    });
+
+    return { abrir, form };
+}
 
 async function carregarMeusResgates() {
 
@@ -920,24 +1068,87 @@ async function carregarMeusResgates() {
 
         const data = document.createElement("p");
         data.textContent =
-            "Resgatado em: " +
-            new Date(resgate.data).toLocaleString("pt-BR");
+            "Resgatado em: " + formatarData(resgate.data);
 
-        const label = document.createElement("strong");
-        label.textContent = "Código do cupom:";
+        const status = document.createElement("span");
+        status.className = `status-resgate status-${resgate.status}`;
+        status.textContent = resgate.statusDescricao;
 
-        const codigo = document.createElement("code");
-        codigo.className = "codigo-cupom";
-        codigo.textContent = resgate.codigoCupom;
+        card.append(status, titulo, empresa);
 
-        card.append(
-            titulo,
-            empresa,
-            custo,
-            data,
-            label,
-            codigo
-        );
+        if (sessao.perfil === "EMPRESA") {
+            card.append(paragrafo("Aluno: " + resgate.alunoNome));
+        }
+
+        card.append(custo, data);
+
+        if (resgate.status === "AGUARDANDO_UTILIZACAO" && resgate.dataExpiracao) {
+            card.append(paragrafo("Válido até: " + formatarData(resgate.dataExpiracao)));
+        }
+
+        if (resgate.status === "CONFIRMADO") {
+            card.append(paragrafo("Utilizado em: " + formatarData(resgate.dataFinalizacao)));
+        }
+
+        if (resgate.status === "EXPIRADO") {
+            card.append(paragrafo("Expirou em: " + formatarData(resgate.dataExpiracao)));
+        }
+
+        if (resgate.status === "CANCELADO") {
+            card.append(paragrafo(
+                "Cancelado em: " + formatarData(resgate.dataFinalizacao) +
+                " | Moedas estornadas: " + (resgate.moedasEstornadas ?? 0)
+            ));
+
+            if (resgate.motivoCancelamento) {
+                card.append(paragrafo("Motivo: " + resgate.motivoCancelamento));
+            }
+        }
+
+        if (resgate.codigoCupom) {
+            const label = document.createElement("strong");
+            label.textContent = "Código do cupom:";
+
+            const codigo = document.createElement("code");
+            codigo.className = "codigo-cupom";
+            codigo.classList.toggle(
+                "inativo",
+                ["CANCELADO", "EXPIRADO"].includes(resgate.status)
+            );
+            codigo.textContent = resgate.codigoCupom;
+
+            card.append(label, codigo);
+        }
+
+        const acoes = document.createElement("div");
+        acoes.className = "form-actions";
+
+        if (sessao.perfil === "EMPRESA" && resgate.podeConfirmar) {
+            const confirmar = document.createElement("button");
+            confirmar.type = "button";
+            confirmar.textContent = "Confirmar utilização";
+            confirmar.addEventListener("click", async () => {
+                confirmar.disabled = true;
+                await acaoResgate(resgate.id, "confirmar");
+            });
+            acoes.append(confirmar);
+        }
+
+        let formCancelar = null;
+
+        if (resgate.podeCancelar) {
+            const { abrir, form } = formularioCancelamento(resgate, card);
+            acoes.append(abrir);
+            formCancelar = form;
+        }
+
+        if (acoes.childElementCount > 0) {
+            card.append(acoes);
+        }
+
+        if (formCancelar) {
+            card.append(formCancelar);
+        }
 
         lista.appendChild(card);
     }

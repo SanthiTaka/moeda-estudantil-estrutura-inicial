@@ -1,0 +1,68 @@
+@startuml
+mainframe sd Visão Geral de Interação — Gerenciamento Centralizado das Configurações (Lab05S01 · 2.1 · Singleton)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam activity {
+    BackgroundColor #F8FAFC
+    BorderColor #1E293B
+    DiamondBackgroundColor #FEF9C3
+    DiamondBorderColor #854D0E
+}
+skinparam partition {
+    BackgroundColor #FFFFFF
+    BorderColor #334155
+}
+
+start
+
+partition "sd Inicialização da aplicação" {
+    :ConfiguracaoInicialConfig (CommandLineRunner @Order 0)\n-> ConfiguracaoService.carregar();
+    :ParametroConfiguracaoRepository.findAll()\n-> ConfiguracaoSistema.getInstancia().definir(...);
+}
+
+partition "ref Autenticação e Sessão" {
+    :Login (POST /api/auth/login) e identificação do perfil\n(GET /api/auth/me -> ALUNO, PROFESSOR, EMPRESA ou ADMIN);
+}
+
+partition "sd Consultar configurações" {
+    :SPA -> ConfiguracaoController: GET /api/configuracoes;
+    :ConfiguracaoService.consultar()\n-> ConfiguracaoSistema.getInstancia().getSnapshot();
+    :Exibir regras vigentes (somente leitura para não administradores);
+}
+
+if (Perfil ADMIN deseja alterar?) then ([Sim])
+    partition "sd Solicitar atualização" {
+        :Administrador edita os valores e envia\nPUT /api/configuracoes (ConfiguracaoRequest);
+        :SecurityConfig exige ROLE_ADMIN;\nConfiguracaoService confirma que o usuário é Administrador;
+    }
+    if (Valores dentro das faixas permitidas?) then ([Sim])
+        partition "sd Persistir e publicar" {
+            :Gravar cada ParametroConfiguracao (JPA, com autor e data);
+            :ConfiguracaoSistema.definir(novo ParametrosSistema imutável)\n-> troca atômica do snapshot;
+            :HTTP 200 com os novos valores e a auditoria;
+        }
+        partition "ref Módulos usam a mesma instância" {
+            fork
+                :CreditoSemestralService\nmoedasPorSemestre;
+            fork again
+                :MoedaService\nlimiteEnvioPorTransacao;
+            fork again
+                :VantagemService\ncustoMaximoVantagem;
+            fork again
+                :EstadoSolicitado / EstadoAguardandoUtilizacao\nvalidadeCupomDias e percentualEstorno;
+            end fork
+        }
+    else ([Não])
+        partition "sd Falha de validação" {
+            :HTTP 400 com a mensagem;\nos valores anteriores continuam vigentes;
+        }
+    endif
+else ([Não] ou outro perfil)
+    partition "sd Acesso negado" {
+        :PUT feito por ALUNO, PROFESSOR ou EMPRESA\n-> HTTP 403 Forbidden;
+    }
+endif
+
+stop
+@enduml

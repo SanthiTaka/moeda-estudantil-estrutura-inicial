@@ -1,0 +1,97 @@
+@startuml
+title Diagrama de Classes — Padrões da Release 03 (Singleton e State)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "model.configuracao" {
+    class ConfiguracaoSistema <<Singleton>> {
+        - atual : AtomicReference<Snapshot>
+        - ConfiguracaoSistema()
+        + {static} getInstancia() : ConfiguracaoSistema
+        + getParametros() : ParametrosSistema
+        + getValidadeCupomDias() : int
+        + getMoedasPorSemestre() : int
+        ~ definir(p : ParametrosSistema, autor, data)
+    }
+    class "Holder" as Holder <<static>> {
+        {static} INSTANCIA : ConfiguracaoSistema
+    }
+    class ParametrosSistema <<record imutável>> {
+        moedasPorSemestre : int
+        validadeCupomDias : int
+        custoMaximoVantagem : int
+        limiteEnvioPorTransacao : int
+        percentualEstornoCancelamento : int
+        + calcularEstorno(custo) : int
+    }
+    class ConfiguracaoService <<Controller GRASP>> {
+        + carregar()
+        + consultar() : ConfiguracaoResponse
+        + atualizar(login, dados) : ConfiguracaoResponse
+    }
+}
+
+package "model.state" {
+    interface EstadoResgate <<State>> {
+        + emitirCupom(r, acoes)
+        + confirmarUtilizacao(r, acoes)
+        + cancelar(r, motivo, acoes)
+        + expirar(r, acoes)
+        + permiteConfirmacao() : boolean
+        + permiteCancelamento() : boolean
+    }
+    abstract class EstadoResgateBase
+    class EstadoSolicitado
+    class EstadoAguardandoUtilizacao
+    class EstadoConfirmado
+    class EstadoCancelado
+    class EstadoExpirado
+    interface AcoesResgate {
+        + agora() : LocalDateTime
+        + gerarCodigoCupom() : String
+        + enviarCupom(r)
+        + estornarMoedas(r, quantidade)
+    }
+}
+
+class Resgate <<Context / Entity>> {
+    - status : StatusResgate
+    - dataExpiracao : LocalDateTime
+    + emitirCupom(acoes)
+    + confirmarUtilizacao(acoes)
+    + cancelar(motivo, acoes)
+    + expirar(acoes)
+    + getEstado() : EstadoResgate
+}
+
+class ResgateService <<Controller GRASP>>
+class AcoesResgateServico <<Pure Fabrication>>
+class CreditoSemestralService
+class MoedaService
+class VantagemService
+
+ConfiguracaoSistema +-- Holder
+ConfiguracaoSistema o--> ParametrosSistema
+ConfiguracaoService ..> ConfiguracaoSistema : definir()
+CreditoSemestralService ..> ConfiguracaoSistema : getInstancia()
+MoedaService ..> ConfiguracaoSistema : getInstancia()
+VantagemService ..> ConfiguracaoSistema : getInstancia()
+
+EstadoResgate <|.. EstadoResgateBase
+EstadoResgateBase <|-- EstadoSolicitado
+EstadoResgateBase <|-- EstadoAguardandoUtilizacao
+EstadoResgateBase <|-- EstadoConfirmado
+EstadoResgateBase <|-- EstadoCancelado
+EstadoResgateBase <|-- EstadoExpirado
+Resgate --> EstadoResgate : delega
+EstadoResgate ..> AcoesResgate
+AcoesResgate <|.. AcoesResgateServico
+ResgateService --> Resgate
+ResgateService --> AcoesResgate
+EstadoSolicitado ..> ConfiguracaoSistema : validadeCupomDias
+EstadoAguardandoUtilizacao ..> ConfiguracaoSistema : percentualEstorno
+
+@enduml

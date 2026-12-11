@@ -1,0 +1,83 @@
+@startuml
+mainframe sd Visão Geral de Interação — Controle do Ciclo de Vida dos Resgates (Lab05S01 · 2.3 · State)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam activity {
+    BackgroundColor #F8FAFC
+    BorderColor #1E293B
+    DiamondBackgroundColor #FEF9C3
+    DiamondBorderColor #854D0E
+}
+skinparam partition {
+    BackgroundColor #FFFFFF
+    BorderColor #334155
+}
+
+start
+
+partition "ref Autenticação (Aluno)" {
+    :Login e consulta do catálogo (GET /api/vantagens);
+}
+
+partition "sd Solicitar resgate" {
+    :Aluno -> ResgateController: POST /api/resgates;
+    :ResgateService bloqueia a Conta (PESSIMISTIC_WRITE) e compara saldo x custo;
+}
+
+if (Saldo suficiente?) then ([Não])
+    partition "sd Saldo insuficiente" {
+        :HTTP 400 — nenhum resgate é criado;
+    }
+    stop
+else ([Sim])
+endif
+
+partition "sd Registrar solicitação" {
+    :Debitar moedas, gravar Transação RESGATE\ne criar Resgate com status SOLICITADO;
+}
+
+partition "sd Emitir cupom" {
+    :resgate.emitirCupom(acoes) -> EstadoSolicitado;
+    :Gerar código MDE-*, validade = agora + validadeCupomDias\n(ConfiguracaoSistema) -> AGUARDANDO_UTILIZACAO;
+    :AcoesResgate.enviarCupom(): notificações e e-mail\n(CupomResgatadoEmailListener AFTER_COMMIT);
+}
+
+switch (Próximo evento)
+case ( [Empresa confirma] )
+    partition "sd Confirmar utilização" {
+        :Empresa -> POST /api/resgates/{id}/confirmar;
+        :ResgateService verifica se a empresa é dona da vantagem;
+        :resgate.confirmarUtilizacao(acoes) -> EstadoAguardandoUtilizacao;
+    }
+    if (Prazo vencido?) then ([Sim])
+        partition "ref Expirar cupom" {
+            :Transição para EXPIRADO e HTTP 409 (confirmação recusada);
+        }
+    else ([Não])
+        :Status CONFIRMADO, data de utilização e notificações;
+    endif
+case ( [Aluno ou empresa cancela] )
+    partition "sd Cancelar resgate" {
+        :POST /api/resgates/{id}/cancelar (motivo opcional);
+        :ResgateService verifica se é o aluno dono ou a empresa dona;
+        :resgate.cancelar(motivo, acoes) -> estado atual;
+    }
+    if (Estado permite cancelamento e prazo válido?) then ([Sim])
+        :Estornar custo x percentualEstorno (ConfiguracaoSistema)\nem transação ESTORNO_RESGATE -> CANCELADO;
+    else ([Não])
+        :HTTP 409 (ex.: resgate já confirmado ou expirado);
+    endif
+case ( [Prazo termina] )
+    partition "sd Expirar cupom" {
+        :ExpiracaoResgatesJob (a cada 10 min)\n-> ResgateService.expirarVencidos();
+        :resgate.expirar(acoes) -> EXPIRADO, notifica, sem estorno;
+    }
+endswitch
+
+partition "ref Consultar cupons" {
+    :GET /api/resgates/me (aluno) ou /api/resgates/empresa\n-> status, validade e ações permitidas (podeConfirmar, podeCancelar);
+}
+
+stop
+@enduml
